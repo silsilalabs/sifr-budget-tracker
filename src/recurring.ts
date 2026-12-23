@@ -1,7 +1,6 @@
 import {
   accountCurrency,
   today,
-  totals,
   validateTransaction,
   type Ledger,
   type OccurrenceMatchSource,
@@ -10,6 +9,7 @@ import {
   type RecurringSchedule,
   type Transaction,
 } from "./domain.ts";
+import { reportingTotals } from "./multiCurrency.ts";
 import { normalizeMerchant, scheduleAliases, transactionLabel } from "./recurringMerchant.ts";
 
 export const MIN_RECURRING_DATE = "1970-01-01";
@@ -766,9 +766,13 @@ export function dashboardRecurringSummary(
   }
 
   const { start, end } = monthRange(month);
-  const actual = totals(
+  // In the main currency, like Home's income and expense cards, so a dollar or euro
+  // spend isn't added as if it were the main currency.
+  const monthTotals = reportingTotals(
     ledger.transactions.filter((t) => t.date >= start && t.date <= end),
+    ledger.accounts,
   );
+  const actual = { income: monthTotals.income, expense: monthTotals.expense };
   const monthItems = listOccurrences(ledger, start, end, {
     asOfDate,
     includeConfirmed: true,
