@@ -1,6 +1,6 @@
 # {app} privacy policy
 
-**Last updated:** 15 December 2026
+**Last updated:** 23 December 2026
 
 {app} is a personal budgeting app made by Silsila Labs ("we"). This policy explains what
 the app stores, why, and the choices you have. It covers the Android app and the web app.
@@ -12,7 +12,8 @@ When you create an account, {app} stores:
 - **Your account details:** your email address, an account id, and the display name and
   profile picture you choose to add.
 - **The money records you enter or import:** accounts and balances, transactions, notes,
-  categories, budgets, recurring bills, savings goals, net worth items, loans and rules,
+  categories, budgets, recurring bills, savings goals, net worth items, gold and other metal
+  holdings, loans and rules,
   and any receipt photos or PDFs you attach to a transaction.
 - **Bank alerts you choose to send to {app}:** if you forward bank alert messages or emails
   to your capture address, or import an SMS backup file, we keep the alert text so {app} can
@@ -25,8 +26,8 @@ When you create an account, {app} stores:
   personal accounts stay private unless you share them.
 - **Learning examples, only if you turn learning on:** how you categorised past alerts, so
   {app} can suggest categories for you. These examples are used for your account only.
-- **Notification settings** and, in a web browser, the push subscription your browser gives
-  us so we can send the notifications you turned on.
+- **Notification settings** and the push subscription your browser or phone gives us, so we
+  can send the notifications you turned on.
 
 ## What stays on your device
 
@@ -60,6 +61,13 @@ In both cases:
 - You can unlink a sender in the app, turn off notification reading in the app, or remove
   the permissions in Android settings at any time.
 
+## Linking Zewar (optional)
+
+If you link your Zewar jewellery portfolio, {app} keeps a private link token on our server and
+asks Zewar for your holdings' totals, so they can count in your net worth. Zewar is a separate
+Silsila Labs app with its own account. No {app} transactions are sent to Zewar. You can unlink
+it in Settings at any time.
+
 ## What we don't do
 
 - We don't show ads and don't use advertising or analytics trackers.
@@ -79,8 +87,17 @@ the notifications and emails you turn on.
 - **Google**, only if you choose "Continue with Google" to sign in.
 - **An email delivery service** sends the emails you turn on, such as sign-in links and alerts.
 - **Vercel** hosts the web app.
+- **Your browser's or phone's push service** (such as Google's or Apple's) delivers push
+  notifications. It sees the notification, not your records.
+- **Exchange rate providers** (currency-api, served from jsdelivr.net and pages.dev, and
+  frankfurter.app) give daily rates. Usually our server asks them for you. If that fails, or you
+  use the demo, your device asks them directly, so they see your IP address and the currency
+  pair, nothing else.
+- **xaus.com** provides gold and other metal prices. If you track metal holdings, your device
+  asks xaus.com for prices directly, so it sees your IP address. It gets nothing else about you.
 
-They process data on our behalf and may not use it for anything else. All data travels over
+They process data on our behalf, or only see what they need to answer a request, and may not
+use it for anything else. All data travels over
 encrypted connections (HTTPS).
 
 ## How long we keep it
@@ -97,7 +114,7 @@ that household, because they are part of its shared records.
 - **Delete your account:** choose Delete my account in Settings & Backup. This deletes your
   account and everything in it. If you no longer have the app, see
   [how to delete your account](/delete-account).
-- **Turn off notifications or learning** in the app's settings at any time.
+- **Turn off notifications, learning or the Zewar link** in the app's settings at any time.
 
 ## Children
 

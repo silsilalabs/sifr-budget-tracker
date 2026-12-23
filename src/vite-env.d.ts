@@ -8,4 +8,5 @@ interface ImportMetaEnv {
   readonly VITE_CAPTURE_WEBHOOK_URL?: string;
   readonly VITE_LEDGER_MODEL_URL?: string;
   readonly VITE_VAPID_PUBLIC_KEY?: string;
+  readonly VITE_PLAY_STORE_LIVE?: string;
 }

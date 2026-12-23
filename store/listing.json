@@ -6,15 +6,15 @@
     "{app}: Budget Tracker",
     "{appFull}"
   ],
-  "shortDescription": "Track spending in AED, set budgets and plan a shared home budget together.",
+  "shortDescription": "Budgets, bills and a shared home budget, in your own currency. English & Arabic.",
   "fullDescription": [
-    "{app} gives you a clear picture of your money. Log what you spend and earn, set monthly budgets, see your bills coming up and plan a shared home budget with the people you live with. It is built for the UAE: amounts are in AED, other currencies convert automatically, and the whole app works in English and Arabic.",
+    "{app} gives you a clear picture of your money. Log what you spend and earn, set monthly budgets, see your bills coming up and plan a shared home budget with the people you live with. Pick your main currency, and {app} converts the rest for you. The whole app works in English and Arabic.",
     "",
-    "EVERY DIRHAM IN ONE PLACE",
+    "EVERY ACCOUNT IN ONE PLACE",
     "• Keep your bank accounts, cards, cash and wallets together, with a live balance for each",
     "• Add an expense, income or transfer in seconds with the built-in calculator",
     "• Search, filter and edit your history, or change many transactions at once",
-    "• Spend in another currency and {app} converts it to AED for you",
+    "• Spend in another currency and {app} converts it to your main currency",
     "",
     "BUDGETS THAT KEEP UP",
     "• Set a budget per category and watch how your month is pacing",
@@ -27,17 +27,22 @@
     "",
     "A HOME BUDGET YOU SHARE",
     "• Create a household and invite your partner or family",
-    "• Track shared expenses and joint accounts, split costs and settle up",
+    "• Split shared expenses, keep joint accounts and settle up in a tap",
     "• Your personal accounts stay private unless you choose to share them",
     "",
     "GOALS AND NET WORTH",
     "• Save toward goals and see how far along you are",
-    "• Follow your net worth over time, including assets and loans",
+    "• Follow your net worth over time, including gold, assets and loans",
     "• Plan how to pay off a loan faster",
     "",
     "BRING YOUR HISTORY",
     "• Import bank statements from CSV files, or PDF statements from major UAE banks",
-    "• PDF statements are read on your phone and are not uploaded",
+    "• Statements are read on your phone and are not uploaded",
+    "",
+    "BANK ALERTS, AUTOMATICALLY (OPTIONAL)",
+    "• Turn on SMS or notification reading and {app} adds spending from the bank alerts you choose",
+    "• Alerts are read on your phone; only the amount, date, merchant and card's last four digits are saved",
+    "• Everything works without it, so you can say no and add spending yourself",
     "",
     "PRIVATE AND SECURE",
     "• Lock the app with your fingerprint or a PIN",
@@ -58,7 +63,7 @@
   ],
   "featureGraphic": {
     "headline": "{app}",
-    "subline": "Budgets, bills and a shared home budget, in AED"
+    "subline": "Budgets, bills and a shared home budget"
   },
-  "releaseNotes": "First release of {app} on Google Play. Track spending in AED, set budgets, follow your bills and plan a shared home budget."
+  "releaseNotes": "First release of {app} on Google Play. Track spending in your own currency, set budgets, follow your bills and plan a shared home budget."
 }
