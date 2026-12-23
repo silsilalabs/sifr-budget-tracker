@@ -59,6 +59,13 @@ const RECONCILE_EVERY_MS = 24 * 60 * 60_000;
 /** Don't re-read the same unchanged answer more often than this. */
 const REVALIDATE_MS = 20_000;
 const SESSION_KEY = "sifr.offline.session.v1";
+/** Background syncs (not the person's own saves) wait at least this long after the last one. */
+const AUTO_SYNC_GAP_MS = 5_000;
+/** More background syncs than this in a minute means something keeps asking: slow right down. */
+const AUTO_SYNC_BURST = 12;
+const AUTO_SYNC_BACKOFF_MS = 60_000;
+/** How long the slow pace lasts once tripped. */
+const AUTO_SYNC_SLOW_FOR_MS = 10 * 60_000;
 
 export type SyncStatus = {
   /** False while the device has no connection. */
@@ -141,6 +148,15 @@ const PASS_THROUGH = new Set<string>([
   "supportsAccountLoanClassification",
 ]);
 
+/**
+ * Reads that aren't cached (household balances, activity, delete requests and
+ * the like) change nothing, so they mustn't ask for a sync. They used to, and
+ * a page that read them on every sync kept a tab syncing several times a second.
+ */
+export function isPlainRead(prop: string) {
+  return /^(load|get|list|has|supports|fetch|preview)[A-Z]/.test(prop);
+}
+
 function sameStatusValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (Array.isArray(a) && Array.isArray(b)) {
@@ -158,8 +174,16 @@ export type OfflineEngineOptions = {
   /** Store factory; tests pass a memory store. */
   openStore?: (userId: string) => OfflineStore;
   isOnline?: () => boolean;
+  /** Whether the page is on screen. Hidden tabs hold background syncs until shown. */
+  isVisible?: () => boolean;
   newId?: () => string;
+  /** Clock for the background sync limits; tests pass a fake one. */
+  now?: () => number;
 };
+
+function browserVisible() {
+  return typeof document === "undefined" || document.visibilityState !== "hidden";
+}
 
 export class OfflineEngine {
   private store: OfflineStore | null = null;
@@ -178,6 +202,13 @@ export class OfflineEngine {
   private served = new Set<string>();
   private revalidatedAt = new Map<string, number>();
   private emitTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Start times of recent background syncs, for the limits above. */
+  private autoSyncs: number[] = [];
+  private autoTimer: ReturnType<typeof setTimeout> | null = null;
+  private heldWhileHidden = false;
+  private slowUntil = 0;
+  private readonly isVisible: () => boolean;
+  private readonly now: () => number;
   private readonly openStore: (userId: string) => OfflineStore;
   readonly isOnline: () => boolean;
   private readonly newId: () => string;
@@ -195,6 +226,8 @@ export class OfflineEngine {
           ? new IndexedDbOfflineStore(offlineDbName(userId))
           : new MemoryOfflineStore());
     this.isOnline = options.isOnline ?? browserOnline;
+    this.isVisible = options.isVisible ?? browserVisible;
+    this.now = options.now ?? Date.now;
     this.newId = options.newId ?? (() => crypto.randomUUID());
   }
 
@@ -720,9 +753,45 @@ export class OfflineEngine {
   /** Another kind of write happened: the copy needs a look at the server soon. */
   markDirty() {
     this.dirty = true;
-    if (this.isOnline()) {
-      setTimeout(() => void this.sync().catch(() => {}), 800);
+    this.requestSync(800);
+  }
+
+  /**
+   * Ask for a background sync. Unlike a save, these are rate limited: one at a
+   * time, at least AUTO_SYNC_GAP_MS apart, none while the tab is hidden (it
+   * runs when the tab is shown again), and a long pause if they keep coming,
+   * so a tab left open can't keep hitting the server.
+   */
+  requestSync(delay = 0) {
+    if (!this.isOnline()) return;
+    if (!this.isVisible()) {
+      this.heldWhileHidden = true;
+      return;
     }
+    if (this.autoTimer) return;
+    const now = this.now();
+    this.autoSyncs = this.autoSyncs.filter((t) => now - t < 60_000);
+    const last = this.autoSyncs[this.autoSyncs.length - 1] ?? -Infinity;
+    if (this.autoSyncs.length >= AUTO_SYNC_BURST) this.slowUntil = now + AUTO_SYNC_SLOW_FOR_MS;
+    const gap = now < this.slowUntil ? AUTO_SYNC_BACKOFF_MS : AUTO_SYNC_GAP_MS;
+    const wait = Math.max(delay, last + gap - now, 0);
+    this.autoTimer = setTimeout(() => {
+      this.autoTimer = null;
+      if (!this.isOnline()) return;
+      if (!this.isVisible()) {
+        this.heldWhileHidden = true;
+        return;
+      }
+      this.autoSyncs.push(this.now());
+      void this.sync().catch(() => {});
+    }, wait);
+  }
+
+  /** The tab is on screen again: run a sync that was held while it was hidden. */
+  shown() {
+    if (!this.heldWhileHidden) return;
+    this.heldWhileHidden = false;
+    this.requestSync();
   }
 
   // ---- Writes ------------------------------------------------------------------
@@ -1039,14 +1108,17 @@ export function withOfflineCache(
     window.addEventListener("offline", () => engine.setOnline(false));
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && engine.isOnline()) {
-        void restoreSession().then(() => engine.sync().catch(() => {}));
+        void restoreSession().then(() => {
+          engine.shown();
+          engine.requestSync();
+        });
       }
     });
     // Retry waiting changes now and then, in case "online" never fired.
     setInterval(() => {
       const st = engine.getStatus();
       if (st.pending > 0 && engine.isOnline() && !st.syncing) {
-        void restoreSession().then(() => engine.sync().catch(() => {}));
+        void restoreSession().then(() => engine.requestSync());
       }
     }, 60_000);
   }
@@ -1129,6 +1201,7 @@ export function withOfflineCache(
             (value as (...a: unknown[]) => Promise<unknown>).apply(target, args),
           );
       }
+      if (isPlainRead(prop)) return value.bind(target);
       // Anything else may change synced rows: look at the server again after it.
       return (...args: unknown[]) => {
         const result = (value as (...a: unknown[]) => unknown).apply(target, args);
