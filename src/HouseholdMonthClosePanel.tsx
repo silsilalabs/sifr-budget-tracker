@@ -12,6 +12,7 @@ import {
 } from "./domain";
 import { downloadBlob } from "./export";
 import {
+  closeMonthLabel,
   householdMonthClose,
   monthCloseCsv,
   monthCloseText,
@@ -83,7 +84,7 @@ export function HouseholdMonthClosePanel({
         >
           <ChevronLeft size={16} className="rtl-flip" />
         </Button>
-        <strong>{month}</strong>
+        <strong>{closeMonthLabel(month)}</strong>
         <Button
           variant="text"
           size="sm"

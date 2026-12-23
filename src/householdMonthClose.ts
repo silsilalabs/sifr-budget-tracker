@@ -231,3 +231,15 @@ export function monthCloseCsv(close: HouseholdMonthClose, labels: CloseLabels): 
   ];
   return rows.join("\r\n") + "\r\n";
 }
+
+/** "2026-12" as "December 2026", in the page's language. */
+export function closeMonthLabel(
+  month: string,
+  locale = typeof document === "undefined" ? "en" : document.documentElement.lang,
+): string {
+  return new Date(`${month}-15T12:00:00Z`).toLocaleDateString(locale === "ar" ? "ar-AE" : "en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

@@ -39,8 +39,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <!-- sifr:// is the sign-in return address (sifr://auth-callback). qadr:// stays
-                     for notification links and sign-in links sent by older builds. -->
+                <!-- sifr:// is the sign-in return address (sifr://auth-callback) and the scheme of
+                     notification links. qadr:// stays for links sent by older builds. -->
                 <data android:scheme="sifr" />
                 <data android:scheme="qadr" />
             </intent-filter>
