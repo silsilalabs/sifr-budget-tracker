@@ -146,6 +146,15 @@ const PASS_THROUGH = new Set<string>([
   "supportsRecurringTransfers",
   "supportsLoanExpenseHistory",
   "supportsAccountLoanClassification",
+  // Live reads that the device copy doesn't keep. They change nothing, so they
+  // must not start a sync (opening the Household page used to start one).
+  "loadHouseholdBalances",
+  "loadHouseholdActivity",
+  "loadHouseholdDeleteRequests",
+  "loadOwnedBudgets",
+  "loadUserSettings",
+  "previewCategoryMove",
+  "fetchFxRate",
 ]);
 
 /**

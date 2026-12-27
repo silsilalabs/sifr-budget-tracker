@@ -566,3 +566,29 @@ test("background syncs are spaced out, held while hidden, and back off when they
     globalThis.setTimeout = realSetTimeout;
   }
 });
+
+test("reads that change nothing don't start a sync; writes still do", async () => {
+  const { withOfflineCache } = await import("../src/offline/offlineBackend.ts");
+  const called: string[] = [];
+  const inner = {
+    subscribe: () => () => {},
+    syncChangedRows: async () => [],
+    loadHouseholdBalances: async () => (called.push("balances"), null),
+    loadHouseholdActivity: async () => (called.push("activity"), []),
+    loadHouseholdDeleteRequests: async () => (called.push("deleteRequests"), []),
+    loadOwnedBudgets: async () => (called.push("ownedBudgets"), null),
+    settleHousehold: async () => (called.push("settle"), null),
+  };
+  const wrapped = withOfflineCache(inner as never, { openStore: () => new MemoryOfflineStore() }) as unknown as
+    Record<string, (...a: unknown[]) => Promise<unknown>> & { offline: OfflineEngine };
+  let dirty = 0;
+  wrapped.offline.markDirty = () => { dirty++; };
+  await wrapped.loadHouseholdBalances("h-1");
+  await wrapped.loadHouseholdActivity("h-1");
+  await wrapped.loadHouseholdDeleteRequests();
+  await wrapped.loadOwnedBudgets("h-1");
+  assert.equal(dirty, 0, "a Household page visit must not start a sync");
+  await wrapped.settleHousehold({});
+  assert.equal(dirty, 1, "a write still looks at the server afterwards");
+  assert.deepEqual(called, ["balances", "activity", "deleteRequests", "ownedBudgets", "settle"]);
+});
