@@ -563,7 +563,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     const onStorage = (e: StorageEvent) => {
       if (e.key === LOCALE_STORAGE_KEY) {
         const next = detectLocale();
+        wanted.current = next;
         const apply = () => {
+          if (wanted.current !== next) return;
           setCurrentLocale(next);
           applyLocale(next);
           setLocaleState(next);
