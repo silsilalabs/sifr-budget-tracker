@@ -1,3 +1,4 @@
+import { cachedDateTimeFormat } from "../intlCache";
 import { Badge, Button, IconButton } from "@silsilalabs/ui";
 import { useSheetFocus } from "./useSheetFocus";
 import { ArrowLeftRight, Pencil, Tag, Trash2, X } from "lucide-react";
@@ -31,10 +32,10 @@ export function formatShortDate(iso: string): string {
 }
 
 export function formatMonthShort(ym: string): string {
-  return new Date(`${ym}-01T12:00:00Z`).toLocaleDateString("en-GB", {
+  return cachedDateTimeFormat("en-GB", {
     month: "short",
     year: "numeric",
-  });
+  }).format(new Date(`${ym}-01T12:00:00Z`));
 }
 
 function categoryGlyph(cat: Category | undefined, tx: Transaction) {

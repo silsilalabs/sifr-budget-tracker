@@ -5,6 +5,7 @@ import {
   isIsoCalendarDate,
   shiftMonth,
   today,
+  transactionsTouching,
   type Account,
   type Transaction,
 } from "./domain.ts";
@@ -304,7 +305,7 @@ export function accountBalanceAsOf(
   asOfDate: string,
 ): number {
   if (asOfDate >= account.opening_date) {
-    return transactions.reduce(
+    return transactionsTouching(transactions, account.id).reduce(
       (sum, t) =>
         t.date >= account.opening_date && t.date <= asOfDate
           ? sum + accountDelta(t, account.id)
@@ -312,7 +313,7 @@ export function accountBalanceAsOf(
       account.opening_balance,
     );
   }
-  return transactions.reduce(
+  return transactionsTouching(transactions, account.id).reduce(
     (sum, t) =>
       t.date > asOfDate && t.date < account.opening_date
         ? sum - accountDelta(t, account.id)
@@ -336,7 +337,7 @@ export function accountLastActivityDate(
   asOfDate: string,
 ): string {
   let latest = account.opening_date;
-  for (const t of transactions) {
+  for (const t of transactionsTouching(transactions, account.id)) {
     if (t.date > asOfDate) continue;
     if (t.account_id !== account.id && t.to_account_id !== account.id) continue;
     if (t.date > latest) latest = t.date;

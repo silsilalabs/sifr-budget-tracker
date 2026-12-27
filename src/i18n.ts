@@ -1,3 +1,4 @@
+import { cachedDateTimeFormat, cachedNumberFormat } from "./intlCache.ts";
 import { withBrand } from "./brand.ts";
 import { helpEn } from "./help/helpI18n.ts";
 import { currentLocale, formatLocalizedCurrency, setCurrentLocale, type Locale } from "./localeState.ts";
@@ -486,7 +487,7 @@ export function formatLocalizedNumber(
   locale: Locale = currentLocale,
   options?: Intl.NumberFormatOptions,
 ): string {
-  return new Intl.NumberFormat(
+  return cachedNumberFormat(
     locale === "ar" ? "ar-AE" : "en-AE",
     options,
   ).format(value);
@@ -507,7 +508,7 @@ export function formatLocalizedDate(
     : isoDate;
   const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return isoDate;
-  return new Intl.DateTimeFormat(
+  return cachedDateTimeFormat(
     locale === "ar" ? "ar-AE" : "en-GB",
     options,
   ).format(date);

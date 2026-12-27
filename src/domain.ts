@@ -1,3 +1,4 @@
+import { cachedDateTimeFormat } from "./intlCache.ts";
 import { formatLocalizedCurrency } from "./localeState.ts";
 import {
   DEFAULT_CURRENCY,
@@ -575,12 +576,44 @@ export function accountDelta(t: Transaction, accountId: string): number {
       : 0)
   );
 }
+/*
+ * Balances are read for every account on most screens, and each read used to
+ * walk every transaction. This index, built once per transaction list, lets a
+ * read walk only the transactions that touch that account. A list that grows
+ * in place gets a fresh index (its length no longer matches).
+ */
+const touchingIndex = new WeakMap<
+  readonly Transaction[],
+  { length: number; byAccount: Map<string, Transaction[]> }
+>();
+/** The transactions that move this account's balance, in their original order. */
+export function transactionsTouching(
+  transactions: readonly Transaction[],
+  accountId: string,
+): readonly Transaction[] {
+  let entry = touchingIndex.get(transactions);
+  if (!entry || entry.length !== transactions.length) {
+    const byAccount = new Map<string, Transaction[]>();
+    const add = (id: string, t: Transaction) => {
+      const list = byAccount.get(id);
+      if (list) list.push(t);
+      else byAccount.set(id, [t]);
+    };
+    for (const t of transactions) {
+      add(t.account_id, t);
+      if (t.to_account_id && t.to_account_id !== t.account_id) add(t.to_account_id, t);
+    }
+    entry = { length: transactions.length, byAccount };
+    touchingIndex.set(transactions, entry);
+  }
+  return entry.byAccount.get(accountId) ?? [];
+}
 /** The account's balance before its earliest transaction. Running balances start here. */
 export function startingBalance(
   account: Account,
   transactions: Transaction[],
 ): number {
-  return transactions.reduce(
+  return transactionsTouching(transactions, account.id).reduce(
     (sum, t) =>
       t.date < account.opening_date ? sum - accountDelta(t, account.id) : sum,
     account.opening_balance,
@@ -588,7 +621,7 @@ export function startingBalance(
 }
 /** The balance after every transaction, including future-dated ones. */
 export function balance(account: Account, transactions: Transaction[]): number {
-  return transactions.reduce(
+  return transactionsTouching(transactions, account.id).reduce(
     (sum, t) =>
       t.date >= account.opening_date ? sum + accountDelta(t, account.id) : sum,
     account.opening_balance,
@@ -683,7 +716,7 @@ export function shiftMonth(month: string, delta: number): string {
   return d.toISOString().slice(0, 7);
 }
 export const uaeToday = (at: Date = new Date()) =>
-  new Intl.DateTimeFormat("en-CA", {
+  cachedDateTimeFormat("en-CA", {
     timeZone: "Asia/Dubai",
     year: "numeric",
     month: "2-digit",
