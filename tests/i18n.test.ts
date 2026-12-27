@@ -10,6 +10,10 @@ import {
   t,
   type TranslationKey,
 } from "../src/i18n.ts";
+import { loadArabic } from "../src/i18n.ts";
+
+// Arabic text loads on demand in the app; tests need it up front.
+await loadArabic();
 
 test("every key in en has a non-empty ar translation", () => {
   const enKeys = Object.keys(MESSAGES.en) as TranslationKey[];

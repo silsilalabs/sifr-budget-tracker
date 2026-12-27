@@ -755,22 +755,7 @@ export function bankForMessage(
   return BANK_NAMES.find((b) => own(b)) ?? fallback;
 }
 
-const SENDER_BANK: [RegExp, string][] = [
-  [/adcb/i, "ADCB"],
-  [/^liv\b|liv\.?$|\bliv\b/i, "Liv"],
-  [/mashreq|neo/i, "Mashreq"],
-  [/\bfab\b|fabbank|first ?abu/i, "FAB"],
-  [/adib/i, "ADIB"],
-  [/\bdib\b|dubai ?islamic/i, "DIB"],
-  [/\benbd\b|emirates ?nbd/i, "ENBD"],
-];
-export function bankFromSender(
-  address: string | null | undefined,
-): string | null {
-  for (const [re, b] of SENDER_BANK)
-    if (re.test(String(address || ""))) return b;
-  return null;
-}
+export { bankFromSender } from "./smsBasics.ts";
 
 export interface RawSms {
   message: string;
@@ -812,8 +797,4 @@ export function smsFromBackupXml(
 }
 
 /** Mask long digit runs and emails for display. Parsing always runs on the original text. */
-export function maskForDisplay(message: string): string {
-  return message
-    .replace(/\b(\d{2})\d{4,}(\d{2})\b/g, "$1••••$2")
-    .replace(/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g, "•••@•••");
-}
+export { maskForDisplay } from "./smsBasics.ts";

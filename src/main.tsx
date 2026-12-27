@@ -144,7 +144,7 @@ import { AppPageHeader, AppTopbar } from "./AppHeader";
 import { householdSectionFor } from "./householdPages";
 const HouseholdPage = lazyComponent(() => import("./HouseholdPage").then((m) => m.HouseholdPage), <PageLoading />);
 import { pendingCapturedAlerts } from "./captureAlerts";
-import { summarizeCapturedAlertQueue } from "./triageInbox";
+import { summarizeCapturedAlertQueue } from "./reviewQueue";
 import { saveAttributedExpense } from "./attributedExpenseSave";
 import type { ImportTransaction } from "./csv";
 import type {
@@ -268,7 +268,7 @@ import { PwaBanners, QuickAddFab, QuickAddModal } from "./QuickAdd";
 import { SyncBanner, useSyncStatus } from "./SyncStatus";
 import { offlineEngineOf } from "./offline/offlineBackend";
 import { parseQuickAddUrl, type QuickAddDraft } from "./quickAddLogic";
-import { LocaleProvider, useLocale } from "./i18n";
+import { ensureLocaleLoaded, getGlobalLocale, LocaleProvider, useLocale } from "./i18n";
 import { useMetalPrices } from "./useMetalPrices";
 import { useZewarLink } from "./useZewarLink";
 const SettingsPage = lazyComponent(() => import("./Settings").then((m) => m.SettingsPage));
@@ -5530,15 +5530,19 @@ function SifrThemeBridge({ children }: { children: React.ReactNode }) {
 // so opening them feels instant.
 preloadWhenIdle([TransactionsPanel, AccountsPage, CategoriesPage, TriageInboxPage]);
 
-createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <LocaleProvider>
-      <SifrThemeBridge>
-        <CrashBoundary fullPage>
-          <App />
-        </CrashBoundary>
-        <ConfirmHost />
-      </SifrThemeBridge>
-    </LocaleProvider>
-  </React.StrictMode>,
-);
+// Arabic text is a separate download: fetch it before the first paint for
+// people who use Arabic. English starts straight away.
+const renderApp = () =>
+  createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <LocaleProvider>
+        <SifrThemeBridge>
+          <CrashBoundary fullPage>
+            <App />
+          </CrashBoundary>
+          <ConfirmHost />
+        </SifrThemeBridge>
+      </LocaleProvider>
+    </React.StrictMode>,
+  );
+void ensureLocaleLoaded(getGlobalLocale()).then(renderApp, renderApp);

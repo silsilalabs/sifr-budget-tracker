@@ -1,5 +1,5 @@
 import { Badge, Button } from "@silsilalabs/ui";
-import type { CapturedAlertQueueSummary } from "../triageInbox";
+import type { CapturedAlertQueueSummary } from "../reviewQueue";
 import { BRAND } from "../brand.ts";
 import { useState } from "react";
 import {

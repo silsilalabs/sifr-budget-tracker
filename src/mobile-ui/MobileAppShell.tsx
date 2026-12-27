@@ -1,6 +1,6 @@
 import { Button, IconButton, Spinner } from "@silsilalabs/ui";
 import { withAttributableCategories } from "../householdImport";
-import { summarizeCapturedAlertQueue } from "../triageInbox";
+import { summarizeCapturedAlertQueue } from "../reviewQueue";
 import { WorkspacePlaceholder, type WorkspacePending } from "../WorkspacePlaceholder";
 import React, { useEffect } from "react";
 import { ArrowLeft, Plus } from "lucide-react";

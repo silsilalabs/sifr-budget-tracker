@@ -20,7 +20,8 @@ export const CANONICAL_LABEL: Record<CanonicalCategory, string> = {
   Digital_Subscriptions: "Digital subscriptions",
   Others: "Other",
 };
-export const DEFAULT_REVIEW_THRESHOLD = 0.6;
+export { DEFAULT_REVIEW_THRESHOLD } from "./smsBasics.ts";
+import { DEFAULT_REVIEW_THRESHOLD } from "./smsBasics.ts";
 
 export function makeText(merchant: string | null): string {
   let t = String(merchant ?? "").toUpperCase();
