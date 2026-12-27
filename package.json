@@ -26,7 +26,7 @@
     "@capacitor/status-bar": "^9.0.2",
     "@silsilalabs/tokens": "^1.0.0-beta.8",
     "@silsilalabs/ui": "^1.0.0-beta.8",
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.120.1",
     "lucide-react": "1.87.0",
     "pdfjs-dist": "6.5.438",
     "pocketbase": "0.29.0",
@@ -38,13 +38,13 @@
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^9.2.0",
-    "@playwright/test": "1.65.2",
-    "@types/react": "19.3.3",
+    "@playwright/test": "1.66.0",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.3",
     "typescript": "7.0.2",
-    "vite": "8.4.2"
+    "vite": "8.4.4"
   },
   "engines": {
     "node": ">=24"
