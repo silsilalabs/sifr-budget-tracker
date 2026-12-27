@@ -13,7 +13,10 @@ import {
   textOutputs,
 } from "../scripts/brand/brandAssets.ts";
 import { BRAND, withBrand } from "../src/brand.ts";
-import { MESSAGES, t } from "../src/i18n.ts";
+import { loadArabic, MESSAGES, t } from "../src/i18n.ts";
+
+// Arabic text loads on demand in the app; tests need it up front.
+await loadArabic();
 
 const FIX = "Run `npm run brand` (or push the branch and let the Brand assets workflow redraw the images).";
 

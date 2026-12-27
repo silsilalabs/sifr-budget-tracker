@@ -3,7 +3,7 @@ import {
   registerPlugin,
   type PluginListenerHandle,
 } from "@capacitor/core";
-import { maskForDisplay } from "../ledger/sms.ts";
+import { maskForDisplay } from "../ledger/smsBasics.ts";
 import {
   detectBankForSenderOrText,
   extractCardLast4,
@@ -18,11 +18,7 @@ import {
   saveWebLearnedTemplate,
 } from "../sms/learnedStore.ts";
 import type { LearnedTemplate } from "../sms/types.ts";
-import {
-  splitEngineContext,
-  type RawNativeSms,
-  type SmsEngineContext,
-} from "./smsPipeline.ts";
+import type { RawNativeSms, SmsEngineContext } from "./smsPipeline.ts";
 
 let lastSentModelKey: string | null = null;
 
@@ -509,6 +505,8 @@ export const platformBridge = {
   ): Promise<void> {
     if (!isNativePlatform() || getPlatform() !== "android") return;
     try {
+      // The SMS engine is only needed on Android, so the website doesn't download it up front.
+      const { splitEngineContext } = await import("./smsPipeline.ts");
       const { contextJson, modelJson } = splitEngineContext(ctx);
       // The model is about 1 MB and rarely changes, so it only crosses the bridge when it differs from the last send.
       const modelKey = `${ownerKey ?? ""}|${ctx.baseModel?.meta.version ?? ""}|${ctx.baseModel?.meta.created ?? ""}`;

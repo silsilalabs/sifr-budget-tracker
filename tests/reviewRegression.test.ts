@@ -7,6 +7,10 @@ import {
   executeRestore,
 } from "../src/backup.ts";
 import { emptyLedger, type Ledger } from "../src/domain.ts";
+import { loadArabic } from "../src/i18n.ts";
+
+// Arabic text loads on demand in the app; tests need it up front.
+await loadArabic();
 test("v2 backup restores new features, receipts and credit-card metadata with remapped references", async () => {
   const ledger: Ledger = {
     ...emptyLedger,

@@ -1,6 +1,6 @@
 import { formatShortDate } from "../dates";
 import { historyFromLedger } from "../ledger/history";
-import { capturedAlertQueueLabel, capturedAlertQueueDetail, type CapturedAlertQueueSummary } from "../triageInbox";
+import { capturedAlertQueueLabel, capturedAlertQueueDetail, type CapturedAlertQueueSummary } from "../reviewQueue";
 import { AccountOptions } from "../AccountOptions";
 import { useEffect, useMemo, useState } from "react";
 import {
