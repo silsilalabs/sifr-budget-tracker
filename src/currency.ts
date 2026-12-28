@@ -1,3 +1,4 @@
+import { cachedNumberFormat } from "./intlCache.ts";
 import {
   ISO_4217_CURRENCIES,
   PEGGED_AED_RATES,
@@ -286,7 +287,7 @@ function formatFallbackCurrency(
 ): string {
   const negative = minorUnits < 0;
   const major = Math.abs(minorUnits) / 10 ** decimals;
-  const numStr = new Intl.NumberFormat("en-US", {
+  const numStr = cachedNumberFormat("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(major);
@@ -312,7 +313,7 @@ export function formatCurrency(
   try {
     // Always the three-letter code ("USD 42.00", never "$42.00"), so
     // every currency reads like AED does and "$" can't be mistaken.
-    return new Intl.NumberFormat(locale, {
+    return cachedNumberFormat(locale, {
       style: "currency",
       currency: code,
       ...(locale.startsWith("ar") ? {} : { currencyDisplay: "code" as const }),

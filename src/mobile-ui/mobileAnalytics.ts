@@ -1,3 +1,4 @@
+import { cachedDateTimeFormat } from "../intlCache.ts";
 import { shiftMonth, today, type Ledger, type Transaction } from "../domain.ts";
 
 export interface CumulativePoint {
@@ -43,9 +44,9 @@ function daysInYm(ym: string): number {
 }
 
 function shortMonthLabel(ym: string): string {
-  return new Date(`${ym}-01T12:00:00Z`).toLocaleDateString("en-GB", {
+  return cachedDateTimeFormat("en-GB", {
     month: "short",
-  });
+  }).format(new Date(`${ym}-01T12:00:00Z`));
 }
 
 /**
