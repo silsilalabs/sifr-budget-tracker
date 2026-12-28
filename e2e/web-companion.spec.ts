@@ -4,9 +4,8 @@ import { BRAND } from "./brand";
 test("public landing keeps download and portal access distinct", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "See where your money goes." })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Download for Android" })).toHaveAttribute(
-    "href", "https://github.com/silsilalabs/qadr-budget-tracker/releases/latest",
-  );
+  // The Android button stays hidden until the Play listing is public (VITE_PLAY_STORE_LIVE).
+  await expect(page.getByRole("link", { name: "Download for Android" })).toHaveCount(0);
   await expect(page.locator(".public-qadr-header .brand")).toHaveText(BRAND.name);
   await page.getByRole("link", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/\?login=1$/);

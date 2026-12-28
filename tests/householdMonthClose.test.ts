@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Budget, Household, HouseholdExpense, HouseholdSettlement } from "../src/domain.ts";
-import { householdMonthClose, monthCloseCsv, monthCloseText } from "../src/householdMonthClose.ts";
+import { closeMonthLabel, householdMonthClose, monthCloseCsv, monthCloseText } from "../src/householdMonthClose.ts";
 
 const HOME = "hh-home";
 const A = "user-a";
@@ -118,4 +118,9 @@ test("exports state status, currency and privacy note", () => {
   assert.match(csv, /^Type,Date/);
   assert.match(csv, /expense,2026-11-03,'=cmd,Sam,,Personal account,Food,AED,123\.45/);
   assert.match(csv, /open balance,2026-11,,Home,Sam,,,AED,123\.45/);
+});
+
+test("the month close header names the month in words", () => {
+  assert.equal(closeMonthLabel("2026-12", "en"), "December 2026");
+  assert.match(closeMonthLabel("2026-01", "ar"), /2026|٢٠٢٦/);
 });

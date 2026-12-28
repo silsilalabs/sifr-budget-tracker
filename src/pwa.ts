@@ -35,6 +35,28 @@ export function registerServiceWorker(
     onControllerChange,
   );
 
+  // A tab left open for days would otherwise keep running an old build. Look
+  // for a new one hourly while the tab is on screen, and when one is waiting,
+  // switch to it while the tab is hidden (nobody is mid-typing then; queued
+  // changes are kept on the device and survive the reload).
+  let updateWaiting = false;
+  const applyIfHidden = () => {
+    if (updateWaiting && document.visibilityState === "hidden") applyUpdate();
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === "visible") void registrationRef?.update().catch(() => {});
+    applyIfHidden();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  const updateTimer = window.setInterval(() => {
+    if (document.visibilityState === "visible") void registrationRef?.update().catch(() => {});
+  }, 60 * 60_000);
+  const announce = () => {
+    updateWaiting = true;
+    onUpdateAvailable(applyUpdate);
+    applyIfHidden();
+  };
+
   navigator.serviceWorker
     .register("/sw.js", { scope: "/" })
     .then((registration) => {
@@ -42,7 +64,7 @@ export function registerServiceWorker(
       registrationRef = registration;
 
       if (registration.waiting && navigator.serviceWorker.controller) {
-        onUpdateAvailable(applyUpdate);
+        announce();
       }
 
       registration.addEventListener("updatefound", () => {
@@ -54,7 +76,7 @@ export function registerServiceWorker(
             navigator.serviceWorker.controller &&
             !cancelled
           ) {
-            onUpdateAvailable(applyUpdate);
+            announce();
           }
         });
       });
@@ -65,6 +87,8 @@ export function registerServiceWorker(
 
   return () => {
     cancelled = true;
+    document.removeEventListener("visibilitychange", onVisibility);
+    window.clearInterval(updateTimer);
     navigator.serviceWorker.removeEventListener(
       "controllerchange",
       onControllerChange,

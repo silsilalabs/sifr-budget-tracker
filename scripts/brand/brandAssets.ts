@@ -155,7 +155,7 @@ function manifest(brand: Brand, colors: ThemeColors): string {
       {
         name: "Add transaction",
         short_name: "Quick add",
-        description: "Quickly log an expense or income in AED",
+        description: "Quickly log an expense or income",
         url: "/?quickadd=1",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
       },

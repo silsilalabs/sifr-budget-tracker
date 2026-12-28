@@ -491,6 +491,82 @@ test("helpers: patch, coalesce, overlay, merge", () => {
   });
 });
 
+test("reads like household balances don't ask for a sync", async () => {
+  const { isPlainRead } = await import("../src/offline/offlineBackend.ts");
+  for (const p of ["loadHouseholdBalances", "loadHouseholdActivity", "loadHouseholdDeleteRequests", "getReceiptBlob", "listCsvPresets", "previewCategoryMove"]) {
+    assert.equal(isPlainRead(p), true, p);
+  }
+  for (const p of ["save", "settleHousehold", "createHousehold", "remove", "loader", "listen"]) {
+    assert.equal(isPlainRead(p), false, p);
+  }
+});
+
+test("background syncs are spaced out, held while hidden, and back off when they keep coming", async () => {
+  const server = new FakeServer();
+  let now = 0;
+  let visible = true;
+  const timers: Array<{ at: number; fn: () => void }> = [];
+  const realSetTimeout = globalThis.setTimeout;
+  (globalThis as { setTimeout: unknown }).setTimeout = ((fn: () => void, ms = 0) => {
+    const t = { at: now + ms, fn };
+    timers.push(t);
+    return t;
+  }) as never;
+  try {
+    const engine = new OfflineEngine(server as never, {
+      openStore: () => new MemoryOfflineStore(),
+      isOnline: () => true,
+      isVisible: () => visible,
+      now: () => now,
+      newId,
+    });
+    let syncs = 0;
+    (engine as unknown as { sync: () => Promise<void> }).sync = async () => {
+      syncs++;
+    };
+    const advance = (ms: number) => {
+      const end = now + ms;
+      for (;;) {
+        timers.sort((a, b) => a.at - b.at);
+        const next = timers[0];
+        if (!next || next.at > end) break;
+        timers.shift();
+        now = next.at;
+        next.fn();
+      }
+      now = end;
+    };
+    // Something asks for a sync every 100 ms for 30 s (the old household loop).
+    for (let i = 0; i < 300; i++) {
+      engine.markDirty();
+      advance(100);
+    }
+    assert.ok(syncs <= 7, `30 s of asking ran ${syncs} syncs`);
+    // Keep asking for 5 more minutes: past the burst limit it slows to once a minute.
+    const before = syncs;
+    for (let i = 0; i < 3000; i++) {
+      engine.requestSync();
+      advance(100);
+    }
+    assert.ok(syncs - before <= 20, `5 more minutes ran ${syncs - before} syncs`);
+    // Hidden: nothing runs, however often it's asked; one runs when shown again.
+    advance(120_000);
+    visible = false;
+    const hiddenStart = syncs;
+    for (let i = 0; i < 600; i++) {
+      engine.requestSync();
+      advance(1000);
+    }
+    assert.equal(syncs, hiddenStart);
+    visible = true;
+    engine.shown();
+    advance(120_000);
+    assert.equal(syncs, hiddenStart + 1);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+});
+
 test("reads that change nothing don't start a sync; writes still do", async () => {
   const { withOfflineCache } = await import("../src/offline/offlineBackend.ts");
   const called: string[] = [];

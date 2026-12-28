@@ -30,8 +30,10 @@ instructions:
   made-up transactions in it. Never give them your own account.
 - **Other information:**
   > Sign in with the email and password above. Without an account, tap "Explore the demo"
-  > on the sign-in screen to see every screen with sample data. The household features need
-  > a second account; the demo includes a sample household under More > Household.
+  > on the sign-in screen to see every screen with sample data. The reviewer account is not
+  > in a household, so use the demo's sample household under More > Household to see shared
+  > expenses and settling up. Reading bank SMS is optional: you can decline the permission
+  > and every other feature still works.
 
 ## Ads
 

@@ -37,8 +37,10 @@ To change a caption or the order, edit `screenshots` in `store/listing.json`. Pl
 The **Android APK Release** workflow now builds the `play` flavor as an Android App Bundle
 next to the direct APK:
 
-- On pull requests and main pushes it builds a debug bundle, lists the bundle's permissions
-  in the run summary, and fails if SMS permissions ever reach the Play build.
+- On pull requests and main pushes it builds a debug bundle and lists the bundle's permissions
+  in the run summary. By default (`play_sms` ticked) the bundle asks for `READ_SMS` and
+  `RECEIVE_SMS`, which are optional in the app; a run with `play_sms` unticked fails if they
+  reach the bundle.
 - With operation `candidate` and a `release_tag` (for example `v1.4.0`) on main, it signs
   the bundle with the existing release key and uploads `<name>-play-<tag>.aab` as the
   `android-play-release-aab` artifact. That file is what goes into Play Console.
@@ -61,7 +63,8 @@ Done in this repo:
 
 - [x] Listing text inside Play's limits, for any name (tests/storeListing.test.ts)
 - [x] Phone screenshots, feature graphic and 512 icon from demo mode
-- [x] Signed AAB build for the `play` flavor; the `play` flavor has no SMS permissions
+- [x] Signed AAB build for the `play` flavor; SMS reading is optional and needs the SMS
+      Permissions Declaration (`store/play-sms-declaration.md`)
 - [x] Target API 36 (required for new apps since 31 August 2026)
 - [x] Form answers drafted; privacy policy and account deletion page published with the web app
 

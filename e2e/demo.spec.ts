@@ -30,7 +30,7 @@ test.describe("Demo E2E critical flows", () => {
     await expect(page).toHaveTitle(BRAND.fullName);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      "https://qadr.silsilalabs.com/",
+      "https://sifr.silsilalabs.com/",
     );
     const manifest = await (
       await page.request.get("/manifest.webmanifest")

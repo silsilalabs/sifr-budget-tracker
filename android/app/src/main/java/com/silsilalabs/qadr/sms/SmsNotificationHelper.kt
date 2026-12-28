@@ -177,7 +177,7 @@ object SmsNotificationHelper {
         }
         val body = subtitleParts.joinToString(" · ").ifEmpty { "Synced to ${context.getString(R.string.brand_name)}" }
 
-        val deepLinkUri = if (transactionId.isNotBlank()) "qadr://tx/$transactionId" else "qadr://overview"
+        val deepLinkUri = if (transactionId.isNotBlank()) "sifr://tx/$transactionId" else "sifr://overview"
         val openIntent = buildDeepLinkPendingIntent(
             context = context,
             uri = deepLinkUri,
@@ -250,7 +250,7 @@ object SmsNotificationHelper {
             "$origStr at $merchant. What did your account actually pay in $accCode?"
         }
 
-        val deepLinkUri = if (transactionId.isNotBlank()) "qadr://tx/$transactionId" else "qadr://overview"
+        val deepLinkUri = if (transactionId.isNotBlank()) "sifr://tx/$transactionId" else "sifr://overview"
         val openIntent = buildDeepLinkPendingIntent(
             context = context,
             uri = deepLinkUri,
@@ -373,9 +373,9 @@ object SmsNotificationHelper {
         val body = subtitleParts.joinToString(" · ")
 
         val deepLinkUri = if (!alertId.isNullOrBlank()) {
-            "qadr://review/$alertId"
+            "sifr://review/$alertId"
         } else {
-            "qadr://review"
+            "sifr://review"
         }
         val openIntent = buildDeepLinkPendingIntent(
             context = context,
@@ -445,7 +445,7 @@ object SmsNotificationHelper {
             .setGroup(HOUSEHOLD_GROUP)
             .setAutoCancel(true)
             .setContentIntent(
-                buildDeepLinkPendingIntent(context = context, uri = "qadr://household", requestCode = notifId),
+                buildDeepLinkPendingIntent(context = context, uri = "sifr://household", requestCode = notifId),
             )
         NotificationManagerCompat.from(context).notify(notifId, builder.build())
     }

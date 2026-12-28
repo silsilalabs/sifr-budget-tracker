@@ -7,7 +7,9 @@ import { useLocale } from "./i18n";
 // Keep the portal at the existing origin and path. OAuth allowlists, application
 // links and the PWA start URL all continue to resolve to the same application.
 export const WEB_LOGIN_URL = "/?login=1";
-const RELEASES = "https://github.com/silsilalabs/qadr-budget-tracker/releases/latest";
+// Shown once the Play listing is public: set VITE_PLAY_STORE_LIVE=true in Vercel.
+export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.silsilalabs.budget";
+const PLAY_STORE_LIVE = import.meta.env.VITE_PLAY_STORE_LIVE === "true";
 
 export function isPublicWebEntry(
   location: Pick<Location, "pathname" | "search" | "hash">,
@@ -44,7 +46,9 @@ export function WebLanding({ onDemo }: { onDemo: () => void }) {
             <p>{t("web.landingBody")}</p>
             <div className="public-qadr-actions">
               <ButtonLink variant="primary" href={WEB_LOGIN_URL} trailingIcon={ArrowRight} flipTrailingIconInRtl>{t("web.openQadr")}</ButtonLink>
-              <ButtonLink variant="secondary" href={RELEASES} leadingIcon={ArrowDownToLine}>{t("web.downloadAndroid")}</ButtonLink>
+              {PLAY_STORE_LIVE && (
+                <ButtonLink variant="secondary" href={PLAY_STORE_URL} leadingIcon={ArrowDownToLine}>{t("web.downloadAndroid")}</ButtonLink>
+              )}
             </div>
             <Button variant="text" onClick={onDemo}>
               {t("auth.exploreDemo")} <UiIcon icon={ArrowRight} size="sm" flipInRtl />

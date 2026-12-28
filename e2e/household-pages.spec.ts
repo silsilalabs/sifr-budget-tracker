@@ -201,7 +201,7 @@ test("Month close: the current month is open, and an earlier month with nothing 
 
   const close = monthClosePanel(page);
   const monthLabel = close.locator("strong").first();
-  await expect(monthLabel).toHaveText(/^\d{4}-\d{2}$/);
+  await expect(monthLabel).toHaveText(/^\p{L}+ \d{4}$/u);
   const current = (await monthLabel.textContent())!;
   const next = close.getByRole("button", { name: "Next month" });
   const previous = close.getByRole("button", { name: "Previous month" });

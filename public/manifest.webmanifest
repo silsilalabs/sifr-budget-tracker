@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Sifr Budget Tracker",
   "short_name": "Sifr",
-  "description": "AED personal finance tracker: accounts, income, expenses, budgets and recurring bills.",
+  "description": "Personal finance tracker: accounts, income, expenses, budgets and recurring bills.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -45,7 +45,7 @@
     {
       "name": "Add transaction",
       "short_name": "Quick add",
-      "description": "Quickly log an expense or income in AED",
+      "description": "Quickly log an expense or income",
       "url": "/?quickadd=1",
       "icons": [
         {

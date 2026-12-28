@@ -702,3 +702,13 @@ test("validateRecurringSchedule enforces 1970..2100 bounds and prevents orphanin
     ),
   );
 });
+
+test("dashboardRecurringSummary counts a foreign-currency spend in the main currency, like Home", async () => {
+  const { reportingTotals } = await import("../src/multiCurrency.ts");
+  const ledger = demoLedger();
+  const month = today().slice(0, 7);
+  const { start, end } = monthRange(month);
+  const inMonth = ledger.transactions.filter((t) => t.date >= start && t.date <= end);
+  const summary = dashboardRecurringSummary(ledger, today(), month);
+  assert.equal(summary.monthly.actual.expense, reportingTotals(inMonth, ledger.accounts).expense);
+});
