@@ -1,3 +1,4 @@
+import { cachedDateTimeFormat } from "./intlCache.ts";
 import { today } from "./domain.ts";
 import { formatLocalizedDate } from "./i18n.ts";
 
@@ -42,7 +43,7 @@ export function formatDayHeading(iso: string): string {
 function toUaeDay(timestamp: string): string {
   const d = new Date(timestamp);
   if (Number.isNaN(d.getTime())) return timestamp;
-  return new Intl.DateTimeFormat("en-CA", {
+  return cachedDateTimeFormat("en-CA", {
     timeZone: "Asia/Dubai",
     year: "numeric",
     month: "2-digit",

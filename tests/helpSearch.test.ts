@@ -14,6 +14,10 @@ import {
   isValidTourId,
   SHORT_TOURS,
 } from "../src/onboarding/tours.ts";
+import { loadArabic } from "../src/i18n.ts";
+
+// Arabic text loads on demand in the app; tests need it up front.
+await loadArabic();
 
 async function collectTsxFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });

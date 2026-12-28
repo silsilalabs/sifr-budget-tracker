@@ -1,5 +1,5 @@
 import { Button, Chip, EmptyState, IconButton, TextField } from "@silsilalabs/ui";
-import { capturedAlertQueueLabel } from "../triageInbox";
+import { capturedAlertQueueLabel } from "../reviewQueue";
 import { compareTxNewestFirst } from "../ordering";
 import { useItemActions } from "../itemActions";
 import { useMemo } from "react";

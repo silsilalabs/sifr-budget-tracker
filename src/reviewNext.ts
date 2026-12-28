@@ -7,7 +7,7 @@ import {
   capturedAlertQueueLabel,
   summarizeCapturedAlertQueue,
   type QueueText,
-} from "./triageInbox.ts";
+} from "./reviewQueue.ts";
 
 export interface ReviewNextItem {
   id: string;

@@ -14,6 +14,10 @@ import {
 } from "../src/mobile/captureConsent.ts";
 import { normalizeSender } from "../src/mobile/smsLinks.ts";
 import { getGlobalLocale, setGlobalLocale, translateText } from "../src/i18n.ts";
+import { loadArabic } from "../src/i18n.ts";
+
+// Arabic text loads on demand in the app; tests need it up front.
+await loadArabic();
 
 const BANK_APPS = [
   { packageName: "com.example.bank", label: "Example Bank" },

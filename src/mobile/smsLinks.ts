@@ -1,7 +1,6 @@
 import { BRAND } from "../brand.ts";
 import type { Account } from "../domain.ts";
-import { DEFAULT_REVIEW_THRESHOLD } from "../ledger/categoriser.ts";
-import { bankFromSender } from "../ledger/sms.ts";
+import { bankFromSender, DEFAULT_REVIEW_THRESHOLD } from "../ledger/smsBasics.ts";
 
 export type SmsAutoAddMode = "auto_high_confidence" | "always_review";
 

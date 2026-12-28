@@ -1,5 +1,5 @@
 import { Alert, Button, IconButton } from "@silsilalabs/ui";
-import { capturedAlertQueueDetail, capturedAlertQueueLabel, type CapturedAlertQueueSummary } from "../triageInbox";
+import { capturedAlertQueueDetail, capturedAlertQueueLabel, type CapturedAlertQueueSummary } from "../reviewQueue";
 import { compareTxNewestFirst } from "../ordering";
 import { sortByBudget } from "../offBudget";
 import { useMemo, useState, type ReactNode } from "react";

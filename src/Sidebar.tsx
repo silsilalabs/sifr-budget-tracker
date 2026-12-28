@@ -1,5 +1,5 @@
 import { Badge, IconButton } from "@silsilalabs/ui";
-import { capturedAlertQueueLabel, summarizeCapturedAlertQueue } from "./triageInbox";
+import { capturedAlertQueueLabel, summarizeCapturedAlertQueue } from "./reviewQueue";
 import type { CapturedAlert } from "./domain";
 import {
   BarChart3,
