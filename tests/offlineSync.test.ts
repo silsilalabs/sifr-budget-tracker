@@ -648,3 +648,39 @@ test("a quick sign-in check, or none saved, waits for the real answer", async ()
   }) as unknown as { getSession(): Promise<unknown> };
   assert.equal(await b.getSession(), null, "with nothing saved, the app waits and shows sign-in");
 });
+
+test("while the sign-in is still being checked, changes wait and nothing is sent", async () => {
+  const { server, engine } = setup();
+  server.put("transactions", tx("t-1"));
+  await engine.loadCore(USER);
+  engine.markOfflineSession(true);
+  server.calls = [];
+  await engine.loadCore(USER);
+  const added = await engine.save("transactions", { ...tx(""), id: undefined, payee: "Taxi" });
+  await engine.sync();
+  assert.equal(engine.getStatus().pending, 1, "the change waits in the outbox");
+  assert.deepEqual(server.calls.filter((c) => c.startsWith("sync")), [], "nothing reaches the server yet");
+  engine.markOfflineSession(false);
+  await engine.sync();
+  assert.equal(engine.getStatus().pending, 0);
+  assert.equal(server.table("transactions").get(added.id)?.payee, "Taxi", "sent once signed in, not marked failed");
+});
+
+test("a sign-in that needs the person after a slow check goes back to sign-in", async () => {
+  const { withOfflineCache } = await import("../src/offline/offlineBackend.ts");
+  let fail!: (e: unknown) => void;
+  const fx = signInFixture(() => new Promise((_, reject) => { fail = reject; }));
+  const wrapped = withOfflineCache(fx.inner as never, {
+    storage: fx.storage, openStore: () => new MemoryOfflineStore(), slowSignInMs: 10, isOnline: () => true,
+  }) as unknown as {
+    getSession(): Promise<unknown>; subscribe(l: (s: unknown) => void): () => void; offline: OfflineEngine;
+  };
+  const seen: unknown[] = [];
+  wrapped.subscribe((s) => seen.push(s));
+  assert.ok(await wrapped.getSession(), "opened from the saved sign-in");
+  fail(new Error("Multi-factor authentication required."));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(seen, [null], "the app is sent back to sign-in");
+  assert.equal(wrapped.offline.savedSession(), null, "the next open waits for the real check");
+  assert.equal(wrapped.offline.getStatus().offlineSession, false);
+});
