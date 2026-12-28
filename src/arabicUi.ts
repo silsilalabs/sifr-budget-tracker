@@ -2199,4 +2199,5 @@ export const ARABIC_UI: Record<string, string> = {
   "≈ {amount} a day less than you usually spend": "أقل بنحو {amount} في اليوم مما تنفقه عادةً",
   "Saved for {name}": "مدّخر لـ {name}",
   "To set aside for {name}": "يُخصَّص لـ {name}",
+  "Already recorded for later dates": "مسجّل مسبقًا لتواريخ لاحقة",
 };

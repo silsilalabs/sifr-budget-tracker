@@ -88,7 +88,7 @@ function baseLedger(over: Partial<Ledger> = {}): Ledger {
     recurring: [
       schedule({ id: "salary", name: "Salary", type: "income", amount: 1_500_000, start_date: "2026-01-27" }),
       schedule({ id: "rent", name: "Rent", amount: 400_000, start_date: "2026-01-20" }),
-      schedule({ id: "phone", name: "Phone", amount: 20_000, start_date: "2026-01-05" }),
+      schedule({ id: "phone", name: "Phone", amount: 20_000, start_date: "2026-01-28" }),
       schedule({ id: "to-sav", name: "To savings", type: "transfer", amount: 50_000, to_account_id: "sav", start_date: "2026-01-18" }),
       schedule({ id: "card-pay", name: "Card payment", type: "transfer", amount: 100_000, to_account_id: "card", start_date: "2026-01-25" }),
       schedule({ id: "trip-save", name: "Trip saving", type: "transfer", amount: 30_000, to_account_id: "sav", start_date: "2026-01-22" }),
@@ -246,4 +246,40 @@ test("saved settings are read safely", () => {
     includeSavings: false,
     cushion: 50_000,
   });
+});
+
+test("an unpaid bill from the last two weeks is still held back; older ones are not", () => {
+  const l = baseLedger({
+    recurring: [
+      schedule({ id: "salary", name: "Salary", type: "income", amount: 1_500_000, start_date: "2026-01-27" }),
+      schedule({ id: "late", name: "Late bill", amount: 90_000, start_date: "2026-01-10" }),
+    ],
+    recurring_occurrences: [1, 2, 3, 4, 5].map((m) => ({
+      id: `o${m}`, recurring_id: "late", occurrence_date: `2026-0${m}-10`, transaction_id: `t${m}`,
+    })),
+    goals: [],
+  });
+  const s = buildUntilPayday(l, TODAY);
+  const late = s.bills.filter((b) => b.name === "Late bill");
+  assert.equal(late.length, 1, "June 10 is 5 days overdue and unpaid");
+  assert.equal(late[0].overdue, true);
+  assert.equal(late[0].date, TODAY);
+
+  const stale = buildUntilPayday({ ...l, recurring_occurrences: [] }, TODAY);
+  assert.equal(stale.bills.filter((b) => b.name === "Late bill").length, 1, "only the recent one, not every month since January");
+});
+
+test("a payment already recorded for a later date before payday is held back", () => {
+  const l = baseLedger({
+    recurring: [schedule({ id: "salary", name: "Salary", type: "income", amount: 1_500_000, start_date: "2026-01-27" })],
+    goals: [],
+    transactions: [
+      tx({ id: "ahead", amount: 90_000, date: "2026-06-20" }),
+      tx({ id: "move", type: "transfer", amount: 50_000, date: "2026-06-21", to_account_id: "sav" }),
+      tx({ id: "after", amount: 70_000, date: "2026-06-28" }),
+    ],
+  });
+  const s = buildUntilPayday(l, TODAY);
+  assert.equal(s.recordedAhead, 90_000, "transfers between counted accounts and items after payday don't count");
+  assert.equal(s.free, 1_500_000 - 100_000 - 90_000);
 });

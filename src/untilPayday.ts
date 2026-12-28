@@ -60,6 +60,8 @@ export interface UntilPaydayBillLine {
   low: number;
   high: number;
   kind: "expense" | "transfer";
+  /** Was due before today and isn't marked paid yet. */
+  overdue: boolean;
 }
 
 export interface UntilPaydayGoalLine {
@@ -99,13 +101,15 @@ export interface UntilPaydaySummary {
   accounts: UntilPaydayAccountLine[];
   cash: number;
   cardsOwed: number;
+  /** Net outflow already recorded for dates between today and payday. */
+  recordedAhead: number;
   bills: UntilPaydayBillLine[];
   billsTotal: number;
   goals: UntilPaydayGoalLine[];
   goalsHeld: number;
   goalsPlanned: number;
   cushion: number;
-  /** cash - cards - bills - goals - cushion. Can be negative. */
+  /** cash - cards - recorded ahead - bills - goals - cushion. Can be negative. */
   free: number;
   /** free / daysLeft, rounded down to a whole unit; 0 when free is not positive. */
   daily: number;
@@ -141,6 +145,8 @@ export interface PurchaseCheck {
 }
 
 const USUAL_WINDOW_DAYS = 60;
+/** Unpaid bills this many days overdue still count; older ones are likely paid but unmatched. */
+const OVERDUE_DAYS = 14;
 const MIN_HISTORY_DAYS = 14;
 const DAYS_PER_MONTH = 30.4375;
 
@@ -318,7 +324,9 @@ export function buildUntilPayday(
   const bills: UntilPaydayBillLine[] = [];
   let billsTotal = 0;
   for (const it of forecast.upcomingItems) {
-    if (it.isConfirmed || it.scheduledDate < todayIso || it.predictedDate >= payday) continue;
+    if (it.isConfirmed || it.predictedDate >= payday) continue;
+    const overdue = it.scheduledDate < todayIso;
+    if (overdue && it.scheduledDate < addDays(todayIso, -OVERDUE_DAYS)) continue;
     const s = it.schedule;
     if (s.type === "income") continue;
     const fromCounted = cashIds.has(s.account_id) || cardIds.has(s.account_id);
@@ -348,12 +356,27 @@ export function buildUntilPayday(
       low,
       high,
       kind: s.type === "transfer" ? "transfer" : "expense",
+      overdue,
     });
   }
   bills.sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
 
+  // Transactions already recorded for a later date before payday (such as a bill
+  // confirmed ahead of time) are not in today's balances yet: hold back their net outflow.
+  const dayBeforePayday = addDays(payday, -1);
+  let laterRecorded = 0;
+  if (dayBeforePayday > todayIso) {
+    for (const account of ledger.accounts) {
+      if (!cashIds.has(account.id) && !cardIds.has(account.id)) continue;
+      const change = accountBalanceAsOf(account, ledger.transactions, dayBeforePayday)
+        - accountBalanceAsOf(account, ledger.transactions, todayIso);
+      if (change) laterRecorded += toRep(change, accountCurrency(account), account.name) ?? 0;
+    }
+  }
+  const recordedAhead = Math.max(0, -laterRecorded);
+
   const cushion = Math.max(0, Math.round(settings.cushion || 0));
-  const free = cash - cardsOwed - billsTotal - goalsHeld - goalsPlanned - cushion;
+  const free = cash - cardsOwed - recordedAhead - billsTotal - goalsHeld - goalsPlanned - cushion;
   const daily = free > 0 ? wholeUnits(free / daysLeft) : 0;
 
   return {
@@ -367,6 +390,7 @@ export function buildUntilPayday(
     accounts,
     cash,
     cardsOwed,
+    recordedAhead,
     bills,
     billsTotal,
     goals,

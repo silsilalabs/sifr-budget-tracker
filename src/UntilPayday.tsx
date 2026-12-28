@@ -3,7 +3,7 @@ import { CalendarClock, X } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { money, uaeToday, type Category, type Ledger } from "./domain";
 import { formatDate } from "./dates";
-import { parseCurrencyMinor } from "./currency";
+import { getCurrencyDecimals, parseCurrencyMinor } from "./currency";
 import { convertAmountToReporting } from "./multiCurrency";
 import { translateText as uiText, useLocale } from "./i18n";
 import { currentLocale } from "./localeState";
@@ -182,6 +182,7 @@ export function UntilPaydayCard({
         </Button>
       </PanelHeading>
       <PanelBody>{body}</PanelBody>
+    </Panel>
       {open && summary && (
         <AffordCheckDialog
           summary={summary}
@@ -194,7 +195,6 @@ export function UntilPaydayCard({
           }}
         />
       )}
-    </Panel>
     </div>
   );
 }
@@ -229,7 +229,7 @@ export function AffordCheckDialog({
   const [categoryId, setCategoryId] = useState("");
   const [showWhy, setShowWhy] = useState(false);
   const [settings, setSettings] = useUntilPaydaySettings();
-  const [cushionText, setCushionText] = useState(settings.cushion ? String(settings.cushion / 100) : "");
+  const [cushionText, setCushionText] = useState(settings.cushion ? String(settings.cushion / 10 ** getCurrencyDecimals(summary.currency)) : "");
   const currency = summary.currency;
   const fmt = (v: number) => (hidden ? "••••••" : money(v, currency));
 
@@ -373,9 +373,12 @@ export function AffordCheckDialog({
               {summary.accounts.filter((a) => a.kind === "card").map((a) => (
                 <div key={a.account.id}><dt>{fill(uiText("Owed on {name}"), { name: a.account.name })}</dt><dd>−{fmt(a.amount)}</dd></div>
               ))}
+              {summary.recordedAhead > 0 && (
+                <div><dt>{uiText("Already recorded for later dates")}</dt><dd>−{fmt(summary.recordedAhead)}</dd></div>
+              )}
               {summary.bills.map((b) => (
                 <div key={`${b.scheduleId}:${b.date}`}>
-                  <dt>{b.name} · {formatDate(b.date)}</dt>
+                  <dt>{b.name} · {b.overdue ? uiText("overdue") : formatDate(b.date)}</dt>
                   <dd>−{b.low !== b.high ? "≈ " : ""}{fmt(b.amount)}</dd>
                 </div>
               ))}
