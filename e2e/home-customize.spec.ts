@@ -24,7 +24,7 @@ test("Home edit mode hides and moves sections, and remembers the layout", async 
 
   await page.getByRole("button", { name: "Hide Where it went" }).click();
   const grip = page.getByRole("button", { name: "Drag to move Recent activity" });
-  for (let i = 0; i < 4; i += 1) await grip.press("ArrowUp");
+  for (let i = 0; i < 5; i += 1) await grip.press("ArrowUp");
   expect((await sectionOrder(page))[0]).toBe("recent");
 
   await bar.getByRole("button", { name: "Done" }).click();

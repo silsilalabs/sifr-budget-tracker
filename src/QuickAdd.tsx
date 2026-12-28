@@ -57,6 +57,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { buildHistoryLookup, findInHistory } from "./ledger/history";
 import { SelectField } from "./ui/SelectField";
+import { PaydayHint } from "./UntilPayday";
 import { isBackdropClick } from "./ui/backdropClick";
 
 export function QuickAddModal({
@@ -74,6 +75,7 @@ export function QuickAddModal({
   onSaveAttributedExpense,
   onAddAccount,
   onMoreDetails,
+  paydayReady = false,
 }: {
   ledger: Ledger;
   initialDraft?: Partial<QuickAddDraft>;
@@ -95,6 +97,8 @@ export function QuickAddModal({
   onAddAccount: () => void;
   /** Opens the full editor with what is typed so far (notes, splits, sharing). */
   onMoreDetails?: (draft: Transaction) => void;
+  /** Recurring bills and goals are loaded, so the until-payday hint can show. */
+  paydayReady?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -685,6 +689,10 @@ export function QuickAddModal({
               </div>
             )}
           </div>
+
+          {type === "expense" && paydayReady && !isHouseholdScope(scope) && (
+            <PaydayHint ledger={ledger} amountText={enteredAmount} currency={txCurrency} />
+          )}
 
           {isForeign && (
             <div className="enrichment-section">

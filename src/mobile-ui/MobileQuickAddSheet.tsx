@@ -8,7 +8,7 @@ import {
   findOwnedCategory,
   type OwnedHouseholdData,
 } from "../householdWorkspaces";
-import type { LedgerScope, ScopeHousehold } from "../scope";
+import { isHouseholdScope, type LedgerScope, type ScopeHousehold } from "../scope";
 import { useSheetFocus } from "./useSheetFocus";
 import { useEffect, useState } from "react";
 import { Delete, SlidersHorizontal, WifiOff, X } from "lucide-react";
@@ -42,6 +42,7 @@ import {
   type QuickAddDraft,
 } from "../quickAddLogic";
 import { evaluateCalculatorExpression } from "./isMobileApkMode";
+import { PaydayHint } from "../UntilPayday";
 import { CATEGORY_EMPTY_LABELS, sortForPicker, sortPickerGroups } from "../categoryOptions";
 
 const NUMPAD_KEYS = [
@@ -79,6 +80,7 @@ export function MobileQuickAddSheet({
   households = [],
   ownedByHome = {},
   onSaveAttributedExpense,
+  paydayReady = false,
 }: {
   ledger: Ledger;
   initialDraft?: Partial<QuickAddDraft>;
@@ -101,6 +103,8 @@ export function MobileQuickAddSheet({
   ownedByHome?: Record<string, OwnedHouseholdData>;
   /** Saves an expense filed under a household-owned category (same path as web quick add). */
   onSaveAttributedExpense?: (input: AttributedPersonalExpenseSave) => Promise<void>;
+  /** Recurring bills and goals are loaded, so the until-payday hint can show. */
+  paydayReady?: boolean;
 }) {
   const sheetRef = useSheetFocus(onClose);
   const [type, setType] = useState<Kind>(
@@ -621,6 +625,9 @@ export function MobileQuickAddSheet({
               ? `≈ ${formatCurrency(estAccountMinor, accCurr)}`
               : uiText("Rate unavailable — will ask to confirm")}
           </div>
+        )}
+        {type === "expense" && !editingTx && paydayReady && !isHouseholdScope(scope) && evaluated !== null && evaluated > 0 && (
+          <PaydayHint ledger={ledger} amountText={evaluated.toFixed(decimals)} currency={txCurrency} />
         )}
         <div className="m-qa-meta-row">
           <TextField
