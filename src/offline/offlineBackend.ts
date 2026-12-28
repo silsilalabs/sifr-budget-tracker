@@ -55,6 +55,8 @@ const DELTA_LIMIT = 5000;
 /** Rows per "changed since" page, at or under Supabase's default response cap. */
 const DELTA_PAGE = 1000;
 /** How often to compare ids with the server, which also finds rows newly shared with you. */
+/** How long opening waits on the sign-in check before it opens from the device copy. */
+const SLOW_SIGN_IN_MS = 1500;
 const RECONCILE_EVERY_MS = 24 * 60 * 60_000;
 /** Don't re-read the same unchanged answer more often than this. */
 const REVALIDATE_MS = 20_000;
@@ -188,7 +190,16 @@ export type OfflineEngineOptions = {
   newId?: () => string;
   /** Clock for the background sync limits; tests pass a fake one. */
   now?: () => number;
+  /** How long opening waits on the sign-in check (default SLOW_SIGN_IN_MS). */
+  slowSignInMs?: number;
 };
+
+/** The page was opened by a sign-in link or redirect, which must finish first. */
+function signInRedirectInUrl() {
+  if (typeof window === "undefined" || !window.location) return false;
+  const keys = /(?:^|[?#&])(?:code|access_token|refresh_token|token_hash|error|error_code|error_description)=/;
+  return keys.test(window.location.search) || keys.test(window.location.hash);
+}
 
 function browserVisible() {
   return typeof document === "undefined" || document.visibilityState !== "hidden";
@@ -319,6 +330,14 @@ export class OfflineEngine {
   markOfflineSession(value: boolean) {
     this.setStatus({ offlineSession: value });
   }
+  /**
+   * Online and signed in for real. While the app runs on the saved sign-in
+   * (offline, or a slow sign-in check), changes wait in the outbox and reads
+   * come from the device, so nothing reaches a server that can't answer yet.
+   */
+  serverReady() {
+    return this.isOnline() && !this.status.offlineSession;
+  }
 
   // ---- Opening the device copy -------------------------------------------------
 
@@ -410,7 +429,7 @@ export class OfflineEngine {
       this.meta = meta;
       await this.loadMem(store);
       this.setStatus({ hasLocalCopy: true, lastSyncedAt: meta.lastSync });
-      if (this.isOnline()) {
+      if (this.serverReady()) {
         // Other writes (imports, bulk edits, RPCs) changed rows this copy hasn't seen:
         // fetch those first so a reload doesn't flash old values.
         if (this.dirty) await this.sync().catch(() => {});
@@ -479,7 +498,7 @@ export class OfflineEngine {
 
   /** Send queued changes, then fetch what changed. One run at a time. */
   sync(): Promise<void> {
-    if (!this.store || !this.meta) return Promise.resolve();
+    if (!this.store || !this.meta || !this.serverReady()) return Promise.resolve();
     if (this.syncRun) {
       this.syncAgain = true;
       return this.syncRun;
@@ -807,7 +826,7 @@ export class OfflineEngine {
 
   /** Whether this write should go to the outbox rather than straight to the server. */
   private shouldQueue() {
-    return !this.isOnline() || this.ops.some((o) => o.status === "pending");
+    return !this.serverReady() || this.ops.some((o) => o.status === "pending");
   }
 
   canQueue(table: Table) {
@@ -829,7 +848,7 @@ export class OfflineEngine {
     if (plan.add) await store.addOp(plan.add);
     this.ops = await store.listOps();
     this.refreshOpStatus();
-    if (this.isOnline()) void this.sync().catch(() => {});
+    if (this.serverReady()) void this.sync().catch(() => {});
   }
 
   async save(table: Table, value: Record<string, unknown>, id?: string): Promise<SyncRow> {
@@ -1028,8 +1047,8 @@ export class OfflineEngine {
     this.served.add(key);
     const cached = await store.getMeta<{ value: T }>(cacheKey).catch(() => undefined);
     // First read this session: answer from the device and check the server behind it.
-    if (cached && (first || !this.isOnline())) {
-      if (this.isOnline()) void this.revalidate(cacheKey, fetch, cached.value);
+    if (cached && (first || !this.serverReady())) {
+      if (this.serverReady()) void this.revalidate(cacheKey, fetch, cached.value);
       return cached.value;
     }
     try {
@@ -1132,11 +1151,60 @@ export function withOfflineCache(
     }, 60_000);
   }
 
+  // The app's own session listeners, so a sign-in that fails after the app
+  // opened from the saved copy can send it back to the sign-in screen.
+  const appListeners = new Set<(s: Session | null) => void>();
   const overrides: Partial<Record<string, unknown>> = {
     offline: engine,
+    subscribe(listener: (s: Session | null) => void) {
+      appListeners.add(listener);
+      const stop = inner.subscribe(listener);
+      return () => {
+        appListeners.delete(listener);
+        stop();
+      };
+    },
     async getSession() {
+      const check = inner.getSession();
+      const saved = engine.savedSession();
+      if (saved && engine.isOnline() && !signInRedirectInUrl()) {
+        // Checking the sign-in can wait on the network (an expired token is
+        // refreshed first). With a device copy saved, don't hold the app on a
+        // slow connection: open from the copy and finish the check behind it.
+        const slow = Symbol("slow");
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const first = await Promise.race([
+          check.then(() => null, () => null),
+          new Promise<typeof slow>((resolve) => {
+            timer = setTimeout(() => resolve(slow), options.slowSignInMs ?? SLOW_SIGN_IN_MS);
+          }),
+        ]);
+        clearTimeout(timer);
+        if (first === slow) {
+          currentUser = saved.user.id;
+          engine.markOfflineSession(true);
+          // A real session clears the offline mark through subscribe; no
+          // session signs the app out the same way. A failure keeps the copy
+          // open, and the check runs again when the app is shown or reconnects.
+          void check.then(
+            (s) => {
+              if (s) void engine.sync().catch(() => {});
+            },
+            (e) => {
+              if (isNetworkError(e)) return;
+              // The sign-in needs the person (an authenticator code, or it
+              // was refused): leave the saved copy and show sign-in again.
+              engine.forgetSavedSession();
+              engine.markOfflineSession(false);
+              currentUser = null;
+              for (const l of [...appListeners]) l(null);
+            },
+          );
+          return saved;
+        }
+      }
       try {
-        const s = await inner.getSession();
+        const s = await check;
         engine.markOfflineSession(false);
         return s;
       } catch (e) {
