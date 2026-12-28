@@ -49,6 +49,8 @@ import { WorkspacePlaceholder, type WorkspacePending } from "./WorkspacePlacehol
 import { workspaceSectionPage, type WorkspaceSection } from "./workspaceData";
 
 import { buildReviewNext, type ReviewNextItem } from "./reviewNext";
+import { UntilPaydayCard } from "./UntilPayday";
+import type { QuickAddDraft } from "./quickAddLogic";
 
 function ReviewNextCard({ ledger, scopeKey, unparsedCount, foreignCount, fxRevision, onNavigate }: {
   ledger: Ledger;
@@ -180,6 +182,8 @@ export function OverviewPage({
   onConfirmOccurrence,
   onAddGoal,
   onContributeGoal,
+  householdScope = false,
+  onQuickAdd,
 }: {
   ledger: Ledger;
   /** Your categories plus household ones, so expenses filed under a household category show its name. */
@@ -229,6 +233,10 @@ export function OverviewPage({
   ) => void;
   onAddGoal: () => void;
   onContributeGoal: (goal: SavingsGoal) => void;
+  /** A household workspace: the until-payday card is personal, so it is left out. */
+  householdScope?: boolean;
+  /** Opens Quick Add with a draft (the afford check's "Add as expense"). */
+  onQuickAdd?: (draft: Partial<QuickAddDraft>) => void;
 }) {
   const donutGradient = useMemo(() => {
     if (summary.expense <= 0 || !spending.length) return "";
@@ -530,6 +538,21 @@ export function OverviewPage({
         </section>
       ),
     },
+    ...(householdScope || !onQuickAdd ? [] : [{
+      id: "untilPayday",
+      label: uiText("Until payday"),
+      node: (
+        <UntilPaydayCard
+          ledger={ledger}
+          categories={displayCategories}
+          hidden={hidden}
+          fxRevision={fxRevision}
+          sectionPending={sectionPending}
+          onRequestSection={onRequestSection}
+          onAddExpense={onQuickAdd}
+        />
+      ),
+    }]),
     {
       id: "stats",
       label: t("home.summaryCards"),

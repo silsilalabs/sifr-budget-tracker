@@ -384,3 +384,45 @@
 .recurring-upcoming-panel .recurring-head-actions {
   flex-shrink: 0;
 }
+
+/* Until payday card and the "Can I afford this?" check (src/UntilPayday.tsx). */
+.payday-card { margin-block: var(--sl-space-4); }
+.payday-card.is-mobile { margin-block: 0; }
+.payday-card .panel-heading { gap: var(--sl-space-3); flex-wrap: wrap; }
+.payday-card .panel-heading h2 { display: inline-flex; align-items: center; gap: var(--sl-space-2); }
+.payday-figure { margin: 0 0 var(--sl-space-1); font-size: var(--sl-text-md); }
+.payday-figure strong { font-size: var(--sl-text-3xl); font-variant-numeric: tabular-nums; }
+.payday-figure.is-short strong { color: var(--sifr-expense); }
+.payday-budget-line { margin-block: var(--sl-space-2) 0; }
+.payday-hint { margin-block: var(--sl-space-1) 0; }
+.afford-modal { inline-size: min(34rem, calc(100vw - 2 * var(--sl-space-4))); }
+.afford-form { display: grid; gap: var(--sl-space-3); }
+.afford-result {
+  display: grid;
+  gap: var(--sl-space-2);
+  padding: var(--sl-space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--sl-radius-card);
+  background: var(--hover-surface);
+}
+.afford-result p { margin: 0; }
+.afford-verdict { font-weight: 600; font-size: var(--sl-text-xl); }
+.afford-result.is-yes .afford-verdict { color: var(--sifr-income); }
+.afford-result.is-tight .afford-verdict { color: var(--sl-warning-fg); }
+.afford-result.is-goals .afford-verdict,
+.afford-result.is-notYet .afford-verdict { color: var(--sifr-expense); }
+.afford-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sl-space-3); }
+.afford-compare > div { display: grid; gap: var(--sl-space-1); }
+.afford-compare strong { font-size: var(--sl-text-2xl); font-variant-numeric: tabular-nums; }
+.afford-why { display: grid; gap: var(--sl-space-3); }
+.afford-why p { margin: 0; }
+.afford-breakdown { margin: 0; display: grid; gap: var(--sl-space-1); }
+.afford-breakdown > div { display: flex; justify-content: space-between; gap: var(--sl-space-3); }
+.afford-breakdown dt { min-inline-size: 0; overflow-wrap: anywhere; color: var(--muted); }
+.afford-breakdown dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.afford-breakdown .is-total { border-block-start: 1px solid var(--line); padding-block-start: var(--sl-space-2); font-weight: 600; }
+.afford-breakdown .is-total dt { color: inherit; }
+.afford-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--sl-space-3); }
+@media (max-width: 560px) {
+  .afford-form .form-row { grid-template-columns: minmax(0, 1fr); }
+}

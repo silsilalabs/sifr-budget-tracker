@@ -4976,6 +4976,8 @@ function App() {
               <CrashBoundary resetKeys={[page]} onGoHome={() => navigatePage("Overview")}>
               <MobileAppShell
                 workspacePending={workspacePending}
+                sectionPending={workspacePartPending}
+                onRequestSection={requestWorkspacePart}
                 refreshingWorkspace={refreshingWorkspace}
                 page={page}
                 ledger={ledger}
@@ -5293,6 +5295,8 @@ function App() {
               }
               onAddGoal={() => setGoalModal({ open: true })}
               onContributeGoal={(goal) => setGoalContributeTarget(goal)}
+              householdScope={householdScope}
+              onQuickAdd={(draft) => setQuickAdd(draft)}
             />
           )}
           {page === "Budgets" && (
@@ -5496,6 +5500,7 @@ function App() {
             setQuickAdd(null);
             setModal({ kind: "transaction", item: draft });
           }}
+          paydayReady={!householdScope && !workspacePartPending("recurring") && !workspacePartPending("goals")}
         />
       )}
     </div>

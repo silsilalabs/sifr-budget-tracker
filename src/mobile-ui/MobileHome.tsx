@@ -41,6 +41,10 @@ import {
 import type { SpendingItem } from "../OverviewPage";
 import { buildDailyCumulativeSeries } from "./mobileAnalytics";
 import { formatMonthShort, MobileTxCard } from "./MobileTxRow";
+import { UntilPaydayCard } from "../UntilPayday";
+import type { QuickAddDraft } from "../quickAddLogic";
+import type { WorkspacePending } from "../WorkspacePlaceholder";
+import type { WorkspaceSection } from "../workspaceData";
 
 export function MobileHome({
   ledger,
@@ -67,6 +71,9 @@ export function MobileHome({
   onOpenAccounts,
   onOpenNetWorth,
   householdScope = false,
+  sectionPending,
+  onRequestSection,
+  onQuickAdd,
   onAddAccount,
   onOpenSmsReview,
   onSelectTransaction,
@@ -101,6 +108,10 @@ export function MobileHome({
   onOpenNetWorth?: () => void;
   /** A household workspace: its Net Worth page leaves out personal tracked items, so this does too. */
   householdScope?: boolean;
+  sectionPending?: (part: WorkspaceSection) => WorkspacePending | null;
+  onRequestSection?: (part: WorkspaceSection) => void;
+  /** Opens Quick Add with a draft (the afford check's "Add as expense"). */
+  onQuickAdd?: (draft: Partial<QuickAddDraft>) => void;
   onAddAccount?: () => void;
   onOpenSmsReview: () => void;
   onSelectTransaction: (tx: Transaction) => void;
@@ -452,6 +463,22 @@ export function MobileHome({
         </section>
       ),
     },
+    ...(householdScope || !onQuickAdd ? [] : [{
+      id: "untilPayday",
+      label: uiText("Until payday"),
+      node: (
+        <UntilPaydayCard
+          ledger={ledger}
+          categories={displayCategories}
+          hidden={hidden}
+          fxRevision={fxRevision}
+          sectionPending={sectionPending}
+          onRequestSection={onRequestSection}
+          onAddExpense={onQuickAdd}
+          mobile
+        />
+      ),
+    }]),
     {
       id: "bankMessages",
       label: t("home.bankMessages"),

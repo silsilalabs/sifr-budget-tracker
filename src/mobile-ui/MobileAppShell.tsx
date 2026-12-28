@@ -2,6 +2,7 @@ import { Button, IconButton, Spinner } from "@silsilalabs/ui";
 import { withAttributableCategories } from "../householdImport";
 import { summarizeCapturedAlertQueue } from "../reviewQueue";
 import { WorkspacePlaceholder, type WorkspacePending } from "../WorkspacePlaceholder";
+import type { WorkspaceSection } from "../workspaceData";
 import React, { useEffect } from "react";
 import { ArrowLeft, Plus } from "lucide-react";
 import type { AppLockConfig } from "../appLockState";
@@ -125,6 +126,8 @@ export function MobileAppShell({
   showPrimarySubpageAction = true,
   secondaryContent,
   workspacePending,
+  sectionPending,
+  onRequestSection,
   refreshingWorkspace,
   homeTopBanner,
   syncBanner,
@@ -222,6 +225,9 @@ export function MobileAppShell({
   showPrimarySubpageAction?: boolean;
   secondaryContent: React.ReactNode;
   workspacePending?: WorkspacePending | null;
+  /** Parts of the workspace that load on demand (recurring bills, goals). */
+  sectionPending?: (part: WorkspaceSection) => WorkspacePending | null;
+  onRequestSection?: (part: WorkspaceSection) => void;
   refreshingWorkspace?: boolean;
   homeTopBanner?: React.ReactNode;
   /** Offline and sync status, shown above every page. */
@@ -356,6 +362,9 @@ export function MobileAppShell({
           onOpenSmsReview={() => onNavigate("SmsReview")}
           onOpenNetWorth={() => onNavigate("Net Worth")}
           householdScope={householdScope}
+          sectionPending={sectionPending}
+          onRequestSection={onRequestSection}
+          onQuickAdd={onOpenQuickAdd}
           onSelectTransaction={onSelectTx}
           onExitDemo={onSignOut}
           onRetry={onRetry}
@@ -591,6 +600,7 @@ export function MobileAppShell({
           households={scopeHouseholds}
           ownedByHome={ownedByHome}
           onSaveAttributedExpense={onSaveAttributedExpense}
+          paydayReady={!householdScope && !sectionPending?.("recurring") && !sectionPending?.("goals")}
         />
       )}
     </div>
