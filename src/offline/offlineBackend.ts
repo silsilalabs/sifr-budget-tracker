@@ -55,6 +55,8 @@ const DELTA_LIMIT = 5000;
 /** Rows per "changed since" page, at or under Supabase's default response cap. */
 const DELTA_PAGE = 1000;
 /** How often to compare ids with the server, which also finds rows newly shared with you. */
+/** How long opening waits on the sign-in check before it opens from the device copy. */
+const SLOW_SIGN_IN_MS = 1500;
 const RECONCILE_EVERY_MS = 24 * 60 * 60_000;
 /** Don't re-read the same unchanged answer more often than this. */
 const REVALIDATE_MS = 20_000;
@@ -188,7 +190,16 @@ export type OfflineEngineOptions = {
   newId?: () => string;
   /** Clock for the background sync limits; tests pass a fake one. */
   now?: () => number;
+  /** How long opening waits on the sign-in check (default SLOW_SIGN_IN_MS). */
+  slowSignInMs?: number;
 };
+
+/** The page was opened by a sign-in link or redirect, which must finish first. */
+function signInRedirectInUrl() {
+  if (typeof window === "undefined" || !window.location) return false;
+  const keys = /(?:^|[?#&])(?:code|access_token|refresh_token|token_hash|error|error_code|error_description)=/;
+  return keys.test(window.location.search) || keys.test(window.location.hash);
+}
 
 function browserVisible() {
   return typeof document === "undefined" || document.visibilityState !== "hidden";
@@ -1135,8 +1146,35 @@ export function withOfflineCache(
   const overrides: Partial<Record<string, unknown>> = {
     offline: engine,
     async getSession() {
+      const check = inner.getSession();
+      const saved = engine.savedSession();
+      if (saved && engine.isOnline() && !signInRedirectInUrl()) {
+        // Checking the sign-in can wait on the network (an expired token is
+        // refreshed first). With a device copy saved, don't hold the app on a
+        // slow connection: open from the copy and finish the check behind it.
+        const slow = Symbol("slow");
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const first = await Promise.race([
+          check.then(() => null, () => null),
+          new Promise<typeof slow>((resolve) => {
+            timer = setTimeout(() => resolve(slow), options.slowSignInMs ?? SLOW_SIGN_IN_MS);
+          }),
+        ]);
+        clearTimeout(timer);
+        if (first === slow) {
+          currentUser = saved.user.id;
+          engine.markOfflineSession(true);
+          // A real session clears the offline mark through subscribe; no
+          // session signs the app out the same way. A failure keeps the copy
+          // open, and the check runs again when the app is shown or reconnects.
+          void check.then((s) => {
+            if (s) void engine.sync().catch(() => {});
+          }, () => {});
+          return saved;
+        }
+      }
       try {
-        const s = await inner.getSession();
+        const s = await check;
         engine.markOfflineSession(false);
         return s;
       } catch (e) {

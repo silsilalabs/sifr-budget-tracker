@@ -592,3 +592,59 @@ test("reads that change nothing don't start a sync; writes still do", async () =
   assert.equal(dirty, 1, "a write still looks at the server afterwards");
   assert.deepEqual(called, ["balances", "activity", "deleteRequests", "ownedBudgets", "settle"]);
 });
+
+function signInFixture(check: () => Promise<unknown>, saved = true) {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => values.get(k) ?? null,
+    setItem: (k: string, v: string) => void values.set(k, v),
+    removeItem: (k: string) => void values.delete(k),
+  };
+  const session = { token: "old", user: { id: USER, email: "me@example.test", verified: true } };
+  if (saved) storage.setItem("sifr.offline.session.v1", JSON.stringify(session));
+  const listeners = new Set<(s: unknown) => void>();
+  const inner = {
+    subscribe: (l: (s: unknown) => void) => (listeners.add(l), () => listeners.delete(l)),
+    syncChangedRows: async () => [],
+    getSession: check,
+  };
+  return { inner, storage, listeners, session };
+}
+
+test("a slow sign-in check opens from the device copy and finishes behind it", async () => {
+  const { withOfflineCache } = await import("../src/offline/offlineBackend.ts");
+  let finish!: (s: unknown) => void;
+  const fresh = { token: "new", user: { id: USER, email: "me@example.test", verified: true } };
+  const fx = signInFixture(() => new Promise((r) => { finish = r; }));
+  const wrapped = withOfflineCache(fx.inner as never, {
+    storage: fx.storage, openStore: () => new MemoryOfflineStore(), slowSignInMs: 20, isOnline: () => true,
+  }) as unknown as { getSession(): Promise<{ token: string } | null>; offline: OfflineEngine };
+  const synced: number[] = [];
+  wrapped.offline.sync = async () => void synced.push(1);
+  const opened = await wrapped.getSession();
+  assert.equal(opened?.token, "old", "opens with the saved sign-in");
+  assert.equal(wrapped.offline.getStatus().offlineSession, true);
+  // The real check lands: the backend publishes it, and a sync follows.
+  fx.listeners.forEach((l) => l(fresh));
+  finish(fresh);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(wrapped.offline.getStatus().offlineSession, false);
+  assert.equal(synced.length, 1);
+});
+
+test("a quick sign-in check, or none saved, waits for the real answer", async () => {
+  const { withOfflineCache } = await import("../src/offline/offlineBackend.ts");
+  const fresh = { token: "new", user: { id: USER, email: "me@example.test", verified: true } };
+  const quick = signInFixture(async () => fresh);
+  const a = withOfflineCache(quick.inner as never, {
+    storage: quick.storage, openStore: () => new MemoryOfflineStore(), slowSignInMs: 50, isOnline: () => true,
+  }) as unknown as { getSession(): Promise<{ token: string } | null>; offline: OfflineEngine };
+  assert.equal((await a.getSession())?.token, "new");
+  assert.equal(a.offline.getStatus().offlineSession, false);
+
+  const unsaved = signInFixture(() => new Promise((r) => setTimeout(() => r(null), 60)), false);
+  const b = withOfflineCache(unsaved.inner as never, {
+    storage: unsaved.storage, openStore: () => new MemoryOfflineStore(), slowSignInMs: 10, isOnline: () => true,
+  }) as unknown as { getSession(): Promise<unknown> };
+  assert.equal(await b.getSession(), null, "with nothing saved, the app waits and shows sign-in");
+});
