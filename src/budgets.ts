@@ -368,3 +368,54 @@ export function ownedBudgetPartRouter(
     return undefined;
   };
 }
+
+/** How far spending can drift from an even pace, as a share of the limit, before it counts as fast or slow. */
+export const PACE_TOLERANCE_RATIO = 0.05;
+
+export type BudgetPaceState = "fast" | "steady" | "slow";
+
+export interface BudgetPace {
+  /** Day of the month today (1-based) and the month's length. */
+  day: number;
+  daysInMonth: number;
+  /** Days still to come, counting today. */
+  daysLeft: number;
+  /** What spending would be by the end of today at an even pace. */
+  expected: number;
+  /** expected / budget, for a marker on the bar (0..1). */
+  expectedRatio: number;
+  /** actual - expected. Positive means spending is ahead of pace. */
+  delta: number;
+  state: BudgetPaceState;
+  /** What is left spread over the days left (0 once nothing is left). */
+  perDay: number;
+}
+
+/**
+ * Pace for one budget in the month that is under way: compares what was spent
+ * so far with an even spread of the limit across the month. The limit already
+ * holds any amount carried over by rollover, so a leftover from last month
+ * raises the pace and earlier overspending lowers it. Returns null for any
+ * month other than the current one, and when the limit is zero or less.
+ */
+export function budgetPace(
+  row: Pick<BudgetProgress, "budget" | "actual">,
+  month: string,
+  todayIso: string,
+): BudgetPace | null {
+  if (!isMonth(month) || todayIso.slice(0, 7) !== month) return null;
+  if (!(row.budget > 0)) return null;
+  const [y, m] = month.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const day = Math.min(daysInMonth, Math.max(1, Number(todayIso.slice(8, 10)) || 1));
+  const daysLeft = daysInMonth - day + 1;
+  const expectedRatio = day / daysInMonth;
+  const expected = Math.round(row.budget * expectedRatio);
+  const delta = row.actual - expected;
+  const tolerance = Math.round(row.budget * PACE_TOLERANCE_RATIO);
+  const state: BudgetPaceState =
+    delta > tolerance ? "fast" : delta < -tolerance ? "slow" : "steady";
+  const remaining = row.budget - row.actual;
+  const perDay = remaining > 0 ? Math.floor(remaining / daysLeft) : 0;
+  return { day, daysInMonth, daysLeft, expected, expectedRatio, delta, state, perDay };
+}

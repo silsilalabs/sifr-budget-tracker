@@ -97,3 +97,6 @@ begin
   returning * into r;
   return r;
 end $function$;
+
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261226000100', 'main_currency_defaults') on conflict (version) do nothing;

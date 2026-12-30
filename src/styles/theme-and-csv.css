@@ -570,6 +570,25 @@ button:not([class*="sl-"]) {
   overflow-wrap: break-word;
   color: var(--text-soft);
 }
+/* Statement closing balance compared with the account after an import. */
+.statement-check {
+  display: grid;
+  gap: var(--sl-space-3);
+  margin-block: var(--sl-space-4);
+  padding-block-start: var(--sl-space-4);
+  border-block-start: 1px solid var(--border);
+}
+.statement-check h3 {
+  margin: 0;
+  font-size: var(--sl-text-base);
+}
+.statement-check .form-hint,
+.statement-check .form-row {
+  margin: 0;
+}
+.statement-check-detail {
+  margin: 0 0 var(--sl-space-2);
+}
 /* The existing entry a transfer match is based on, and why. */
 .match-details {
   display: grid;

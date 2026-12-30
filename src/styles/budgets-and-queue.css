@@ -61,6 +61,26 @@
 .budget-bar > span.over {
   background: var(--sl-expense);
 }
+/* Where spending would be today if the limit were spread evenly over the month. */
+.budget-bar {
+  position: relative;
+}
+.budget-pace-mark {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  z-index: 1;
+  margin-inline-start: -1px;
+  background: var(--sl-text, currentColor);
+  opacity: 0.55;
+}
+.category-item p.budget-pace {
+  margin-top: 2px;
+}
+.budget-pace.fast {
+  color: var(--sl-warning-fg);
+  font-weight: 600;
+}
 .modal label.budget-check {
   flex-direction: row;
   align-items: center;

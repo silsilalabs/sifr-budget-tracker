@@ -92,4 +92,7 @@ end $function$;
 revoke execute on function public.qadr_household_set_expense_shares(uuid, uuid[], jsonb) from public, anon;
 grant execute on function public.qadr_household_set_expense_shares(uuid, uuid[], jsonb) to authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261218000500', 'household_expense_participants') on conflict (version) do nothing;
+
 commit;

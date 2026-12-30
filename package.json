@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "check:classes": "node --experimental-strip-types scripts/classNames.ts",
     "test:pb": "node --experimental-strip-types scripts/pb-test.ts",
+    "db:migrations": "node --experimental-strip-types scripts/supabase/migrations.ts",
     "check:live": "node --experimental-strip-types scripts/live-auth-check.ts",
     "build:sms-engine": "node scripts/build-sms-engine.mjs",
     "mobile:sync": "npm run build && npm run build:sms-engine && npx cap sync",

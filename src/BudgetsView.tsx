@@ -1,5 +1,6 @@
 import { WorkspaceItemEditor, type WorkspaceItemOperations } from "./WorkspaceItemEditor";
 import { translateText as uiText } from "./i18n";
+import { paceDailyText, paceLine, paceMarkLabel } from "./budgetPaceText";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { QadrBackend } from "./backendTypes";
 import { isHouseholdScope, type LedgerScope, type ScopeHousehold } from "./scope";
@@ -32,6 +33,8 @@ import {
   ownedBudgetPartRouter,
   validateBudget,
   type BudgetProgress,
+  type BudgetPace,
+  budgetPace,
 } from "./budgets";
 import { formatCurrencyInput, parseCurrencyMinor, mainCurrency } from "./currency";
 import {
@@ -104,14 +107,19 @@ function BudgetRow({
   actions,
   lead,
   rowProps,
+  pace,
 }: {
   row: BudgetProgress;
+  /** Pace for the month under way; null for other months. */
+  pace?: BudgetPace | null;
   concealed: (v: number) => string;
   caption?: string;
   actions?: React.ReactNode;
   lead?: React.ReactNode;
   rowProps?: React.HTMLAttributes<HTMLDivElement>;
 }) {
+  // Once a limit is used up (or passed) the pace says nothing new.
+  const showPace = pace && row.remaining > 0 ? pace : null;
   const pct = Number.isFinite(row.ratio) ? Math.round(row.ratio * 100) : null;
   const fill = row.budget > 0 ? Math.min(row.actual / row.budget, 1) : 1;
   return (
@@ -146,6 +154,14 @@ function BudgetRow({
               width: `${(row.actual > 0 || row.budget === 0 ? fill : 0) * 100}%`,
             }}
           />
+          {showPace && (
+            <i
+              className="budget-pace-mark"
+              title={paceMarkLabel()}
+              aria-hidden="true"
+              style={{ insetInlineStart: `${showPace.expectedRatio * 100}%` }}
+            />
+          )}
         </div>
         <p>
           {concealed(row.actual)} {uiText("of")} {concealed(row.budget)}
@@ -153,6 +169,9 @@ function BudgetRow({
           {row.carried !== 0 && ` · ${carriedCaption(row.carried, concealed)}`}
           {caption && ` · ${caption}`}
         </p>
+        {showPace && (
+          <p className={`budget-pace ${showPace.state}`}>{paceLine(showPace, concealed)}</p>
+        )}
       </div>
       {actions}
     </div>
@@ -215,6 +234,11 @@ function BudgetBoard({
   const monthBudgets = monthRows.map((x) => x.budget);
   const left = report.totalBudget - report.totalActual;
   const overCount = report.rows.filter((r) => r.status === "over").length;
+  const todayIso = today();
+  const totalPace = left > 0
+    ? budgetPace({ budget: report.totalBudget, actual: report.totalActual }, month, todayIso)
+    : null;
+  const totalDaily = totalPace ? paceDailyText(totalPace, concealed) : "";
   const movesFor = (index: number): BoardMoves => {
     const id = monthBudgets[index]?.id;
     return {
@@ -271,6 +295,7 @@ function BudgetBoard({
             {overCount
               ? `${overCount} ${overCount === 1 ? "category" : "categories"} over`
               : uiText("Nothing over budget")}
+            {totalDaily && <span>{totalDaily}</span>}
           </small>
         </article>
       </section>
@@ -314,6 +339,7 @@ function BudgetBoard({
                 key={row.category.id}
                 row={row}
                 concealed={concealed}
+                pace={budgetPace(row, month, todayIso)}
                 caption={rowCaption(budget)}
                 rowProps={{
                   ...reorderRowProps(budget.id, reorder.group),
@@ -939,6 +965,7 @@ export function BudgetReportPanel({
               key={row.category.id}
               row={row}
               concealed={concealed}
+              pace={multiMonth ? null : budgetPace(row, startMonth, today())}
               caption={
                 multiMonth
                   ? `${row.budgetedMonths} of ${report.months.length} months budgeted`

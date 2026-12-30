@@ -205,4 +205,7 @@ begin
   end loop;
 end $$;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261224000100', 'household_settle_from_transfer') on conflict (version) do nothing;
+
 commit;

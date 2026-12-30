@@ -14,6 +14,20 @@ import {
 } from "./ledger/categoriser.ts";
 import { guessMap, type CategoryMap } from "./ledger/mapping.ts";
 import { displayPayee } from "./ledger/smsImport.ts";
+import { closingFromRows, type StatementClosing } from "./reconcile.ts";
+
+const CLOSING_LINE_RE =
+  /^(?:closing\s+balance|balance\s+carried\s+forward|carried\s+forward|closing\s+ledger\s+balance)\b/i;
+
+/**
+ * A printed balance in the account's own terms. Card statements print what
+ * is owed as a plain number and money in credit with CR; bank accounts print
+ * an overdraft with DR or a minus sign.
+ */
+function signedBalance(token: AmountToken, creditCard: boolean): number {
+  if (creditCard) return token.signHint === "credit" ? token.fils : -token.fils;
+  return token.signHint === "debit" ? -token.fils : token.fils;
+}
 
 export interface PdfTextItem {
   str: string;
@@ -54,6 +68,8 @@ export interface PdfPreviewRow {
   suggestion: CategorySuggestion | null;
   duplicate: boolean;
   error: string;
+  /** The running balance printed on this line, signed, if the line has one. */
+  balance?: number | null;
 }
 
 export interface PdfParseWarning {
@@ -73,6 +89,8 @@ export interface PdfImportResult {
   rows: PdfPreviewRow[];
   warnings: PdfParseWarning[];
   pageCount: number;
+  /** The statement's closing balance, from a "Closing balance" line or the newest running balance. */
+  closing: StatementClosing | null;
 }
 
 /**
@@ -540,6 +558,9 @@ export function parsePdfStatement(
   const warnings: PdfParseWarning[] = [];
   let activeCols: ColumnPositions | null = null;
   let current: CandidateRow | null = null;
+  const creditCard =
+    ledger.accounts.find((a) => a.id === options.account)?.type === "credit_card";
+  let closingLine: number | null = null;
 
   const flushCurrent = () => {
     if (!current) return;
@@ -566,6 +587,10 @@ export function parsePdfStatement(
 
       if (NOISE_LINE_RE.test(line.text)) {
         flushCurrent();
+        if (CLOSING_LINE_RE.test(line.text.trim())) {
+          const found = extractAmountTokens(line.text, line.items);
+          if (found.length) closingLine = signedBalance(found[found.length - 1], creditCard);
+        }
         continue;
       }
 
@@ -653,6 +678,10 @@ export function parsePdfStatement(
     if (resolved.balance !== null) {
       prevBalance = resolved.balance;
     }
+    const rowBalance =
+      resolved.balance !== null
+        ? signedBalance(c.tokens[c.tokens.length - 1], creditCard)
+        : null;
 
     const payee = cleanDescriptionForPayee(c.description);
     const amountAed = resolved.amount / 100;
@@ -712,6 +741,7 @@ export function parsePdfStatement(
         suggestion,
         duplicate: false,
         error: "",
+        balance: rowBalance,
       };
     } catch (e) {
       return {
@@ -730,11 +760,20 @@ export function parsePdfStatement(
     }
   });
 
+  const fromRows = closingFromRows(
+    rows.map((r) => ({ date: r.date, balance: r.balance ?? null })),
+  );
+  const latest = rows.reduce((max, r) => (r.date > max ? r.date : max), "");
+  const closing: StatementClosing | null =
+    closingLine !== null && latest
+      ? { balance: closingLine, date: latest }
+      : fromRows;
   return {
     bank,
     rows: markPdfDuplicates(rows, ledger),
     warnings,
     pageCount: pages.length,
+    closing,
   };
 }
 

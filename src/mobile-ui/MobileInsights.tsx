@@ -3,9 +3,11 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ListPlus, Plus } from "lucide-react";
 import {
   budgetForMonth,
+  budgetPace,
   budgetReport,
   unbudgetedCategories,
 } from "../budgets";
+import { paceDailyText, paceLine, paceMarkLabel } from "../budgetPaceText";
 import { standardItemMenu, stepMoves, useItemActions } from "../itemActions";
 import { compareOrder } from "../ordering";
 import { itemMenuProps } from "../ui/ItemMenu";
@@ -13,6 +15,7 @@ import {
   money,
   reportingCurrency,
   shiftMonth,
+  today,
   type Budget,
   type Ledger,
   type Transaction,
@@ -122,6 +125,11 @@ export function MobileInsights({
       ? Math.round((report.totalActual / report.totalBudget) * 100)
       : 0;
   const budgetRemaining = report.totalBudget - report.totalActual;
+  const todayIso = today();
+  const totalPace =
+    budgetRemaining > 0
+      ? budgetPace({ budget: report.totalBudget, actual: report.totalActual }, month, todayIso)
+      : null;
 
   return (
     <div className="m-page">
@@ -486,7 +494,15 @@ export function MobileInsights({
                 </div>
               </div>
             </div>
-            <div className="m-bar-track" style={{ height: 8 }}>
+            <div className="m-bar-track" style={{ height: 8, position: "relative" }}>
+              {totalPace && (
+                <i
+                  className="m-bar-pace"
+                  title={paceMarkLabel()}
+                  aria-hidden="true"
+                  style={{ insetInlineStart: `${totalPace.expectedRatio * 100}%` }}
+                />
+              )}
               <div
                 className="m-bar-fill"
                 style={{
@@ -500,6 +516,11 @@ export function MobileInsights({
                 }}
               />
             </div>
+            {totalPace && totalPace.perDay > 0 && (
+              <div className="m-num" style={{ fontSize: 11.5, color: "var(--m-text-2)" }}>
+                {paceDailyText(totalPace, fmt)}
+              </div>
+            )}
           </section>
 
           {report.rows.length === 0 ? (
@@ -522,6 +543,7 @@ export function MobileInsights({
                       : 0;
                 const over = row.status === "over";
                 const near = row.status === "near";
+                const pace = row.remaining > 0 ? budgetPace(row, month, todayIso) : null;
                 const budgetRec = budgetForMonth(
                   ledger.budgets ?? [],
                   row.category.id,
@@ -587,7 +609,15 @@ export function MobileInsights({
                           : `${fmt(row.remaining)} ${uiText("left")}`}
                       </span>
                     </div>
-                    <div className="m-bar-track" style={{ height: 6 }}>
+                    <div className="m-bar-track" style={{ height: 6, position: "relative" }}>
+                      {pace && (
+                        <i
+                          className="m-bar-pace"
+                          title={paceMarkLabel()}
+                          aria-hidden="true"
+                          style={{ insetInlineStart: `${pace.expectedRatio * 100}%` }}
+                        />
+                      )}
                       <div
                         className="m-bar-fill"
                         style={{
@@ -600,6 +630,19 @@ export function MobileInsights({
                         }}
                       />
                     </div>
+                    {pace && (
+                      <div
+                        className="m-num"
+                        style={{
+                          fontSize: 11,
+                          textAlign: "start",
+                          color: pace.state === "fast" ? "var(--m-warn)" : "var(--m-muted)",
+                          fontWeight: pace.state === "fast" ? 700 : 500,
+                        }}
+                      >
+                        {paceLine(pace, fmt)}
+                      </div>
+                    )}
                   </button>
                 );
               })}

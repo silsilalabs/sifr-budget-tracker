@@ -15,4 +15,7 @@ alter table public.qadr_budgets
 alter table public.qadr_transactions
   add column if not exists sort_order double precision;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261211000000', 'sort_order') on conflict (version) do nothing;
+
 commit;
