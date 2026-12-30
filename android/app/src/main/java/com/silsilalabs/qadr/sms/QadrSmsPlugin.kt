@@ -72,6 +72,7 @@ class QadrSmsPlugin : Plugin() {
         val ownerKey = session?.ownerKey ?: db.getActiveOwnerKey()
         schedulePeriodicCatchUpIfNeeded(context, ownerKey)
         HouseholdActivityWorker.schedule(context, session)
+        BillsBudgetAlertsWorker.schedule(context, session)
     }
 
     override fun handleOnDestroy() {
@@ -244,6 +245,7 @@ class QadrSmsPlugin : Plugin() {
             db.setActiveOwnerKey(ownerKey)
             schedulePeriodicCatchUpIfNeeded(context, ownerKey)
             HouseholdActivityWorker.schedule(context, authStore.load())
+            BillsBudgetAlertsWorker.schedule(context, authStore.load())
             enqueueOneOffWorker(context, SmsProcessWorker.MODE_FLUSH_QUEUE)
         }
         call.resolve(JSObject().put("ok", true))
@@ -313,6 +315,7 @@ class QadrSmsPlugin : Plugin() {
         db.clearActiveOwnerKey()
         schedulePeriodicCatchUpIfNeeded(context, "")
         HouseholdActivityWorker.cancel(context)
+        BillsBudgetAlertsWorker.cancel(context)
         call.resolve(JSObject().put("ok", true))
     }
 

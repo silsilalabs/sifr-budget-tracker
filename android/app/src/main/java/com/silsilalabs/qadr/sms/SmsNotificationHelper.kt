@@ -38,6 +38,7 @@ object SmsNotificationHelper {
     const val CHANNEL_SYNC_PROGRESS = "qadr_sync_progress"
     const val CHANNEL_HOUSEHOLD = "qadr_household"
     private const val HOUSEHOLD_GROUP = "qadr_household_activity"
+    private const val BILLS_BUDGETS_GROUP = "qadr_bills_budgets"
 
     private const val BRAND_COLOR = 0xFF54245F.toInt()
 
@@ -121,7 +122,7 @@ object SmsNotificationHelper {
                 "Bills & budget alerts",
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
-                description = "Upcoming recurring bills and budget threshold alerts."
+                description = "Bills due, items not recorded yet, budgets near or over their limit, and the weekly summary."
             },
             NotificationChannel(
                 CHANNEL_SYNC_PROGRESS,
@@ -451,6 +452,31 @@ object SmsNotificationHelper {
     }
 
     fun canPostHouseholdNotifications(context: Context): Boolean = canPostNotifications(context)
+
+    /** One bill or budget alert from the scheduled-alerts function. */
+    fun postBillsBudgetAlertNotification(
+        context: Context,
+        alertId: String,
+        title: String,
+        body: String,
+    ) {
+        if (alertId.isBlank() || body.isBlank()) return
+        if (!canPostNotifications(context)) return
+        ensureChannels(context)
+        val notifId = stableNotificationId("alert:$alertId")
+        val builder = NotificationCompat.Builder(context, CHANNEL_BILLS_BUDGETS)
+            .setSmallIcon(R.drawable.ic_stat_qadr)
+            .setColor(BRAND_COLOR)
+            .setContentTitle(title.ifBlank { "Bills & budgets" })
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setGroup(BILLS_BUDGETS_GROUP)
+            .setAutoCancel(true)
+            .setContentIntent(
+                buildDeepLinkPendingIntent(context = context, uri = "sifr://overview", requestCode = notifId),
+            )
+        NotificationManagerCompat.from(context).notify(notifId, builder.build())
+    }
 
     fun cancel(context: Context, notificationId: Int) {
         if (notificationId != 0) {
