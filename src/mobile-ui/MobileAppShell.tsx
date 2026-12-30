@@ -103,6 +103,7 @@ export function MobileAppShell({
   onAddAccount,
   onAddScopedAccount,
   onEditAccount,
+  onMatchBalance,
   onDeleteAccount,
   onAddBudget,
   onEditBudget,
@@ -199,6 +200,7 @@ export function MobileAppShell({
   onAddAccount: () => void;
   onAddScopedAccount?: () => void;
   onEditAccount: (acc: Account) => void;
+  onMatchBalance?: (acc: Account) => void;
   onDeleteAccount: (acc: Account) => void;
   onAddBudget?: (categoryId?: string) => void;
   onEditBudget: (budget: Budget) => void;
@@ -423,6 +425,7 @@ export function MobileAppShell({
             onAccountFilter(accountId);
           }}
           onOpenSmsAutoCapture={onOpenSmsAutoCapture}
+          onMatchBalance={onMatchBalance}
         />
       )}
 
