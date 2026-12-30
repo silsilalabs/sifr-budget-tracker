@@ -103,3 +103,6 @@ $function$;
 
 revoke execute on function public.qadr_recurring_transfer_guard() from public, anon, authenticated;
 revoke execute on function public.qadr_occurrence_guard() from public, anon, authenticated;
+
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261225000100', 'recurring_schedules_move_accounts') on conflict (version) do nothing;

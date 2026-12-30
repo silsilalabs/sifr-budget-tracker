@@ -41,4 +41,7 @@ revoke all on table public.qadr_import_batches from public, anon, authenticated;
 grant select, insert, update, delete on table public.qadr_import_batches to authenticated;
 grant all on table public.qadr_import_batches to service_role;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261217000200', 'import_batches') on conflict (version) do nothing;
+
 commit;

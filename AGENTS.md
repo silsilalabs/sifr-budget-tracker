@@ -22,6 +22,10 @@ Sifr (working name in code: qadr) is a React 19 + TypeScript + Vite app consumin
 - `npm test` includes `tests/classNames.test.ts`, which fails when a `className` has no CSS. A pure hook can go in `tests/fixtures/class-allowlist.json`, with a reason. `npm run check:classes` runs the same check on its own.
 - `npm run test:e2e` includes `e2e/layout-spacing.spec.ts`, which opens every page in demo mode (desktop and phone, light and dark) and fails if card content sits closer than 12px to a card edge, or if a button, select, checkbox, radio button or progress bar still has the browser's default look.
 
+## Database changes
+
+- SQL changes go in `supabase/migrations/` with a unique version. Run `npm run db:migrations -- --fix` after adding one, so the file records itself and `supabase/migration-status.sql` lists it. See `docs/database-changes.md`.
+
 ## Other rules
 
 - No personal data in code, tests, fixtures, screenshots or docs. Use demo mode and made-up values.

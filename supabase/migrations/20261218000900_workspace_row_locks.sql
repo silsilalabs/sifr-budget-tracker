@@ -234,4 +234,7 @@ revoke all on function public.qadr_apply_category_batch(jsonb,boolean,uuid),
   public.qadr_move_workspace_budget(uuid,uuid,uuid) from public, anon, authenticated, service_role;
 grant execute on function public.qadr_apply_category_batch(jsonb,boolean,uuid),
   public.qadr_move_workspace_budget(uuid,uuid,uuid) to authenticated;
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261218000900', 'workspace_row_locks') on conflict (version) do nothing;
+
 commit;

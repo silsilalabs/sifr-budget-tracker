@@ -176,4 +176,7 @@ revoke execute on function public.qadr_guard_account_owned_category_scope(),
   public.qadr_assign_owned_expense_category(uuid, uuid, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.qadr_assign_owned_expense_category(uuid, uuid, uuid) to authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261212000500', 'assign_owned_category_to_household_expense') on conflict (version) do nothing;
+
 commit;

@@ -448,6 +448,9 @@ $$;
 revoke all on function public.qadr_apply_category_batch(jsonb,boolean,uuid,boolean)
   from public, anon, authenticated, service_role;
 grant execute on function public.qadr_apply_category_batch(jsonb,boolean,uuid,boolean) to authenticated;
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261219000200', 'category_moves_merge') on conflict (version) do nothing;
+
 commit;
 
 notify pgrst, 'reload schema';

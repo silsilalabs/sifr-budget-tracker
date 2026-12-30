@@ -74,4 +74,7 @@ revoke execute on function public.qadr_category_ownership_creation_guard()
 create trigger qadr_category_ownership_creation_guard before insert on public.qadr_categories
   for each row execute function public.qadr_category_ownership_creation_guard();
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261212000300', 'household_owned_category_storage') on conflict (version) do nothing;
+
 commit;

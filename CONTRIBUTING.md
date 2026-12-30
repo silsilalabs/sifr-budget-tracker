@@ -34,4 +34,6 @@ npm run test:e2e
 npm run test:pb
 ```
 
+If you add a Supabase migration in `supabase/migrations/`, run `npm run db:migrations -- --fix` and follow [docs/database-changes.md](docs/database-changes.md).
+
 If you add or modify PocketBase migrations in `pocketbase/pb_migrations/`, make sure `npm run test:pb` passes from an empty database and preserves strict per-user isolation.
