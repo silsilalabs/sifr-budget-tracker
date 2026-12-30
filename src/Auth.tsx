@@ -5,6 +5,11 @@ import { ArrowRight, ChartNoAxesCombined, ReceiptText, Wallet } from "lucide-rea
 import { BackendError, MfaRequiredError } from "./backend";
 import { AUTH_REDIRECT_ERROR_EVENT, backend } from "./client";
 import { errorMessage } from "./domain";
+import {
+  clearRecoveredNotice,
+  formatRecoveryCodeInput,
+  markRecoveredWithCode,
+} from "./mfaRecoveryNotice";
 import { ThemeToggle } from "./ThemeToggle";
 import { LanguageToggle } from "./LanguageToggle";
 import { useLocale } from "./i18n";
@@ -40,6 +45,7 @@ export function Auth({
     () => initialMfa ?? null,
   );
   const [otpCode, setOtpCode] = useState("");
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   useEffect(() => {
     if (initialMfa) {
       setMfa(initialMfa);
@@ -130,6 +136,25 @@ export function Auth({
     if (!backend || !mfa) return;
     setError("");
     setNotice("");
+    if (mfa.method === "totp" && useRecoveryCode) {
+      if (!backend.redeemMfaRecoveryCode) {
+        setError(uiText("Recovery codes aren't available on this server."));
+        return;
+      }
+      setBusy(true);
+      try {
+        // Set first: the app opens Settings as soon as the session arrives.
+        markRecoveredWithCode();
+        await backend.redeemMfaRecoveryCode(otpCode);
+        onClearInitialMfa?.();
+      } catch (err) {
+        clearRecoveredNotice();
+        setError(errorMessage(err));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (mfa.method === "totp") {
       if (!mfa.factorId || !mfa.challengeId || !backend.verifyMfaTotp) {
         setError(
@@ -348,7 +373,11 @@ export function Auth({
                 {" "}
                 {uiText("Two-factor verification is enabled for")}{" "}
                 <b>{mfa.email || uiText("your account")}</b>
-                {mfa.method === "totp"
+                {mfa.method === "totp" && useRecoveryCode
+                  ? uiText(
+                      ". Enter one of the recovery codes you saved. Two-factor sign-in then turns off, so you can set it up on your new phone.",
+                    )
+                  : mfa.method === "totp"
                   ? uiText(
                       ". Enter the 6-digit code from your authenticator app.",
                     )
@@ -356,6 +385,21 @@ export function Auth({
                       ". Enter the one-time code sent to your email.",
                     )}{" "}
               </p>
+              {useRecoveryCode ? (
+                <TextField
+                  key="recovery"
+                  label={uiText("Recovery code")}
+                  required
+                  autoFocus
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={11}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(formatRecoveryCodeInput(e.target.value))}
+                  placeholder="ABCDE-23456"
+                />
+              ) : (
               <TextField
                 label={uiText("Verification code")}
                 required
@@ -371,6 +415,7 @@ export function Auth({
                     : uiText("Enter code from email")
                 }
               />
+              )}
               {(error || externalError) && (
                 <Alert tone="danger">{error || externalError}</Alert>
               )}
@@ -382,6 +427,22 @@ export function Auth({
                 <UiIcon icon={ArrowRight} size="sm" flipInRtl />
               </Button>
               <div className="auth-aux-actions">
+                {mfa.method === "totp" && backend?.redeemMfaRecoveryCode && (
+                  <Button
+                    variant="text"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => {
+                      setUseRecoveryCode((v) => !v);
+                      setOtpCode("");
+                      setError("");
+                    }}
+                  >
+                    {useRecoveryCode
+                      ? uiText("Use the authenticator app instead")
+                      : uiText("Lost your phone? Use a recovery code")}
+                  </Button>
+                )}
                 {mfa.method === "email_otp" && (
                   <Button
                     variant="text"
@@ -398,6 +459,7 @@ export function Auth({
                   disabled={busy}
                   onClick={() => {
                     const wasTotp = mfa.method === "totp";
+                    setUseRecoveryCode(false);
                     setMfa(null);
                     setOtpCode("");
                     setError("");

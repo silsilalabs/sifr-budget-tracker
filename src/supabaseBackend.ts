@@ -98,6 +98,8 @@ import {
   type SettleHouseholdInput,
   type SettleFromTransferInput,
   type TotpEnrollment,
+  type TotpFactorInfo,
+  type MfaRecoveryStatus,
   type WorkspaceCoreProgress,
 } from "./backendTypes.ts";
 import {
@@ -133,6 +135,7 @@ import {
  * - `qadr_update_transactions(rows)` -> Transaction[]
  * - `qadr_create_api_key(p_name, p_scopes, p_expires_days, p_access)` -> the key, shown this once (src/apiKeys.ts)
  * - `qadr_delete_account()` -> void
+ * - `qadr_mfa_recovery_create()` / `qadr_mfa_recovery_status()` / `qadr_mfa_recovery_clear()` -> recovery codes (docs/mfa-recovery.md)
  *
  * Edge Functions (Phase 4):
  * - `notify-test` (POST, JWT) -> { ok, message }
@@ -141,6 +144,7 @@ import {
  * - `fx-rate` (POST, JWT) -> { rate, rate_date, provider } (receives only { from, to, date })
  * - `zewar-link` (POST, JWT) -> the person's Zewar link and its totals (src/zewarLink.ts)
  * - `api` (API key) -> API for a person's own programs (docs/api.md)
+ * - `mfa-recovery` (POST, password-only JWT) -> signs in with a recovery code (docs/mfa-recovery.md)
  *
  * Storage bucket (Phase 1/2):
  * - `receipts` (private bucket, object key `<transaction_id>/<filename>`)
@@ -308,6 +312,15 @@ function isMissingRelationError(
 function sanitizeFilename(name: string): string {
   const cleaned = name.trim().replace(/[^a-zA-Z0-9._-]/g, "_");
   return cleaned || "receipt";
+}
+
+/** Supabase's answer for a wrong or expired authenticator code. */
+function isWrongCodeError(error: { status?: number; message?: string }): boolean {
+  return (
+    error.status === 400 ||
+    error.status === 422 ||
+    /invalid|expired|totp/i.test(error.message ?? "")
+  );
 }
 
 function hasVerifiedTotpFactor(user: SupabaseSession["user"]): boolean {
@@ -741,7 +754,7 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     );
   }
 
-  async enrollTotpMfa(): Promise<TotpEnrollment> {
+  async enrollTotpMfa(friendlyName?: string): Promise<TotpEnrollment> {
     if (!this.session) throw new Error("Please sign in.");
     const { data: listed } = await this.client.auth.mfa.listFactors();
     const staleUnverified = (listed?.all ?? []).filter(
@@ -750,9 +763,18 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     for (const f of staleUnverified) {
       await this.client.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
     }
+    // Names must be unique per person, so a second phone gets "… 2".
+    const taken = new Set(
+      (listed?.all ?? [])
+        .filter((f) => f.status === "verified")
+        .map((f) => (f.friendly_name ?? "").toLowerCase()),
+    );
+    const base = friendlyName?.trim().slice(0, 40) || `${BRAND.name} Authenticator`;
+    let name = base;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} ${n}`;
     const { data, error } = await this.client.auth.mfa.enroll({
       factorType: "totp",
-      friendlyName: `${BRAND.name} Authenticator`,
+      friendlyName: name,
     });
     if (error || !data?.totp) {
       throw this.toError(
@@ -782,7 +804,8 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
         chErr ?? { message: "Could not start authenticator verification." },
       );
     }
-    return this.verifyMfaTotp(factorId, challenge.id, code);
+    // Only the phone being added counts here: a code from another phone mustn't verify it.
+    return this.verifyTotp(factorId, challenge.id, code, false);
   }
 
   async verifyMfaTotp(
@@ -790,12 +813,41 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     challengeId: string,
     code: string,
   ): Promise<Session> {
+    return this.verifyTotp(factorId, challengeId, code, true);
+  }
+
+  private async verifyTotp(
+    factorId: string,
+    challengeId: string,
+    code: string,
+    tryOtherPhones: boolean,
+  ): Promise<Session> {
     const trimmed = code.trim();
-    const { error } = await this.client.auth.mfa.verify({
+    let { error } = await this.client.auth.mfa.verify({
       factorId,
       challengeId,
       code: trimmed,
     });
+    // With more than one phone set up, the code may be from another authenticator.
+    if (error && tryOtherPhones && isWrongCodeError(error)) {
+      const { data: listed } = await this.client.auth.mfa.listFactors();
+      const others = (listed?.totp ?? []).filter(
+        (f) => f.status === "verified" && f.id !== factorId,
+      );
+      for (const other of others) {
+        const { data: ch } = await this.client.auth.mfa.challenge({ factorId: other.id });
+        if (!ch) continue;
+        const retry = await this.client.auth.mfa.verify({
+          factorId: other.id,
+          challengeId: ch.id,
+          code: trimmed,
+        });
+        if (!retry.error) {
+          error = null;
+          break;
+        }
+      }
+    }
     if (error) {
       if (
         error.status === 400 ||
@@ -831,6 +883,11 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
 
   async disableTotpMfa(): Promise<Session> {
     if (!this.session) throw new Error("Please sign in.");
+    // Old recovery codes go first, while this session still counts as fully signed in.
+    await this.client.rpc("qadr_mfa_recovery_clear").then(
+      () => {},
+      () => {},
+    );
     const { data: factors, error: listErr } =
       await this.client.auth.mfa.listFactors();
     if (listErr) throw this.toError(listErr);
@@ -847,6 +904,87 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     };
     this.publish(updated);
     return updated;
+  }
+
+  async listTotpFactors(): Promise<TotpFactorInfo[]> {
+    if (!this.session) throw new Error("Please sign in.");
+    const { data, error } = await this.client.auth.mfa.listFactors();
+    if (error) throw this.toError(error);
+    return (data?.totp ?? [])
+      .filter((f) => f.status === "verified")
+      .map((f) => ({
+        id: f.id,
+        name: f.friendly_name || `${BRAND.name} Authenticator`,
+        createdAt: f.created_at,
+      }))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  async removeTotpFactor(factorId: string): Promise<Session> {
+    if (!this.session) throw new Error("Please sign in.");
+    const remaining = (await this.listTotpFactors()).filter((f) => f.id !== factorId);
+    if (remaining.length === 0) return this.disableTotpMfa();
+    const { error } = await this.client.auth.mfa.unenroll({ factorId });
+    if (error) throw this.toError(error);
+    return this.session;
+  }
+
+  async createMfaRecoveryCodes(): Promise<string[]> {
+    const codes = await this.rpc<string[]>("qadr_mfa_recovery_create");
+    return Array.isArray(codes) ? codes.map(String) : [];
+  }
+
+  async loadMfaRecoveryStatus(): Promise<MfaRecoveryStatus | null> {
+    try {
+      const row = await this.rpc<Record<string, unknown> | null>("qadr_mfa_recovery_status");
+      return {
+        total: Number(row?.total ?? 0),
+        remaining: Number(row?.remaining ?? 0),
+        createdAt: typeof row?.created_at === "string" ? row.created_at : null,
+      };
+    } catch (e) {
+      if (e instanceof MissingCollectionError) return null;
+      throw e;
+    }
+  }
+
+  async redeemMfaRecoveryCode(code: string): Promise<Session> {
+    // The password step is done but the session waits on the authenticator, so
+    // this.session is still empty: use the stored Supabase session directly.
+    const { data: current } = await this.client.auth.getSession();
+    const token = current.session?.access_token;
+    if (!token) throw new BackendError("Sign in with your password first.", 401);
+    let response: Response;
+    try {
+      response = await this.fetcher(`${this.url}/functions/v1/mfa-recovery`, {
+        method: "POST",
+        headers: {
+          apikey: this.anonKey,
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ code }),
+      });
+    } catch {
+      throw new NetworkError("Could not reach Supabase. Check the connection and try again.");
+    }
+    const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new BackendError("Recovery codes aren't set up on the server yet.", 404);
+      }
+      throw new BackendError(
+        typeof body?.error === "string" ? body.error : "That recovery code didn't work.",
+        response.status,
+      );
+    }
+    // The authenticators are gone now; a fresh token no longer asks for one.
+    const { data: refreshed, error } = await this.client.auth.refreshSession();
+    if (error || !refreshed.session) {
+      throw this.toError(error ?? { message: "Could not finish signing in." }, 401);
+    }
+    this.pendingMfa = false;
+    return this.resolveSession(refreshed.session);
   }
 
   async setMfaEnabled(enabled: boolean): Promise<Session> {

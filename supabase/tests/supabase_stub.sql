@@ -8,13 +8,14 @@ end $$;
 create schema extensions; create schema auth; create schema storage;
 create table auth.users (id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 create function auth.role() returns text language sql stable as $$ select 'authenticated' $$;
 create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid);
 create table storage.buckets (id text primary key, name text, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
 alter table storage.objects enable row level security;
 grant usage on schema auth, storage, extensions, public to anon, authenticated, service_role;
-grant execute on function auth.uid() to authenticated, anon;
+grant execute on function auth.uid(), auth.jwt() to authenticated, anon;
 create publication supabase_realtime;
 -- Supabase's migration list; every migration file records itself here.
 create schema supabase_migrations;

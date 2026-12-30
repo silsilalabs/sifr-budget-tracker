@@ -58,6 +58,7 @@ with repo(version, name) as (values
   ('20261231000100', 'rules_household_categories'),
   ('20270101000100', 'zewar_investments'),
   ('20270101000200', 'scheduled_alerts'),
+  ('20270101000400', 'mfa_recovery_codes'),
   ('20270101000500', 'crash_reports')
 ), missing as (
   select r.version, r.name from repo r
