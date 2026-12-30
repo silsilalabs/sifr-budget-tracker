@@ -43,6 +43,7 @@ type SettingsSectionId =
   | "capture"
   | "connected"
   | "data"
+  | "crashes"
   | "help"
   | "delete";
 
@@ -73,6 +74,7 @@ export function SettingsPage({
   smsSection,
   dataBackup,
   connectedApps,
+  crashReports,
 }: {
   /** Only offered when signed in (not in the demo workspace). */
   onDeleteAccount?: () => void;
@@ -95,6 +97,7 @@ export function SettingsPage({
   smsSection?: ReactNode;
   dataBackup?: ReactNode;
   connectedApps?: ReactNode;
+  crashReports?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [chapterPickerOpen, setChapterPickerOpen] = useState(false);
@@ -150,6 +153,7 @@ export function SettingsPage({
     ...(hasCapture ? [{ id: "capture" as const, label: t("settings.capture") }] : []),
     ...(connectedApps ? [{ id: "connected" as const, label: t("settings.connectedApps") }] : []),
     ...(dataBackup ? [{ id: "data" as const, label: t("settings.yourData") }] : []),
+    ...(crashReports ? [{ id: "crashes" as const, label: t("settings.crashReports") }] : []),
     ...(hasHelp ? [{ id: "help" as const, label: t("settings.help") }] : []),
     ...(onDeleteAccount ? [{ id: "delete" as const, label: t("settings.deleteAccountTitle") }] : []),
   ];
@@ -480,6 +484,12 @@ export function SettingsPage({
           <Panel {...sectionProps("data")}>
             {heading("data", t("settings.yourData"), t("settings.yourDataText"))}
             <PanelBody>{dataBackup}</PanelBody>
+          </Panel>
+        )}
+        {crashReports && (
+          <Panel {...sectionProps("crashes")}>
+            {heading("crashes", t("settings.crashReports"))}
+            <PanelBody>{crashReports}</PanelBody>
           </Panel>
         )}
         {hasHelp && (

@@ -64,6 +64,7 @@ import {
   type ZewarLinkStatus,
 } from "./zewarLink.ts";
 import { API_KEY_COLUMNS, normalizeApiKey, type ApiKeysBackend } from "./apiKeys.ts";
+import { normalizeCrashGroup, type CrashReportsBackend } from "./crashReportsAdmin.ts";
 import {
   loanPayoffPlanPayload,
   normalizeLoanPayoffPlan,
@@ -365,6 +366,7 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
   private session: Session | null = null;
   private pendingMfa = false;
   private apiKeysBackend?: ApiKeysBackend;
+  private crashReportsBackend?: CrashReportsBackend;
   private listeners = new Set<(session: Session | null) => void>();
   private fetcher: typeof fetch;
   private redirectTo?: string;
@@ -2164,6 +2166,27 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
         const { data, error, status } = await this.client.from("qadr_api_keys").delete().eq("id", id).select("id");
         if (error) throw this.toError(error, status);
         if (!data?.length) throw new Error("That key was already turned off. Reload to see your keys.");
+      },
+    });
+  }
+
+  /** Crash reports for the app owner (migration 20270101000500_crash_reports.sql). */
+  get crashReports(): CrashReportsBackend {
+    return (this.crashReportsBackend ??= {
+      isOwner: async () => {
+        if (!this.session) return false;
+        try {
+          return (await this.rpc<boolean>("qadr_is_app_admin")) === true;
+        } catch {
+          return false;
+        }
+      },
+      list: async () => {
+        const rows = await this.rpc<Record<string, unknown>[]>("qadr_list_crash_reports");
+        return (rows ?? []).map(normalizeCrashGroup);
+      },
+      setStatus: async (id, status) => {
+        await this.rpc("qadr_set_crash_status", { p_id: id, p_status: status });
       },
     });
   }

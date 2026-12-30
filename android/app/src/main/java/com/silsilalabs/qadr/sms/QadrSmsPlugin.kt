@@ -30,6 +30,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import com.silsilalabs.qadr.BuildConfig
+import com.silsilalabs.qadr.CrashRecorder
 import com.silsilalabs.qadr.R
 import com.silsilalabs.qadr.widget.PaydaySnapshot
 import com.silsilalabs.qadr.widget.PaydayWidget
@@ -772,6 +773,14 @@ class QadrSmsPlugin : Plugin() {
             put("bankApps", apps)
             put("smsRouteActive", smsRouteActive)
         }
+    }
+
+    /** Crashes of the app saved by CrashRecorder since the last call, to send as crash reports. */
+    @PluginMethod
+    fun takeCrashReports(call: PluginCall) {
+        val list = JSArray()
+        CrashRecorder.take(context).forEach { list.put(it) }
+        call.resolve(JSObject().put("reports", list))
     }
 
     @PluginMethod

@@ -27,6 +27,10 @@ verify_jwt = true
 [functions.api]
 verify_jwt = false
 
+# Crash reports from the app: no sign-in, so reports can't be tied to an account.
+[functions.crash-report]
+verify_jwt = false
+
 # Called every hour by pg_cron; checks the x-alerts-secret header against Vault instead.
 [functions.scheduled-alerts]
 verify_jwt = false

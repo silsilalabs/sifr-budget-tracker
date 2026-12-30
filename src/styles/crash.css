@@ -43,3 +43,26 @@
   word-break: break-word;
   text-align: start;
 }
+
+/* Settings > Crash reports (src/CrashReportSettings.tsx). */
+.crash-log {
+  display: grid;
+  gap: var(--sl-space-3);
+}
+
+.crash-log-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-3);
+}
+
+.crash-log-list {
+  display: grid;
+}
+
+.crash-log-list .crash-details {
+  padding-block: var(--sl-space-3);
+  border-block-start: 1px solid var(--line);
+  color: inherit;
+}

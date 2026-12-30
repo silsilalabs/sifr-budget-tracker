@@ -335,6 +335,7 @@ const en = {
   "settings.captureSectionText": "How new transactions arrive and get sorted.",
   "settings.connectedApps": "Connected apps",
   "settings.yourData": "Your data",
+  "settings.crashReports": "Crash reports",
   "settings.yourDataText": "Export, back up, restore, or undo an import.",
   "settings.help": "Help & tours",
   "settings.appearance": "Appearance",

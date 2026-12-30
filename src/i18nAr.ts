@@ -305,6 +305,7 @@ export const ar: Record<TranslationKey, string> = {
   "settings.captureSectionText": "كيف تصل المعاملات الجديدة وكيف تُصنَّف.",
   "settings.connectedApps": "التطبيقات المتصلة",
   "settings.yourData": "بياناتك",
+  "settings.crashReports": "تقارير الأعطال",
   "settings.yourDataText": "صدّر بياناتك أو انسخها احتياطياً أو استعدها أو تراجع عن استيراد.",
   "settings.help": "المساعدة والجولات",
   "settings.appearance": "المظهر",
