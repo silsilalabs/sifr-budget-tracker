@@ -7,6 +7,7 @@ const accounts = [
   { id: "cash", name: "Cash" },
   { id: "card", name: "Everyday Card" },
   { id: "naqd", name: "النقد" },
+  { id: "visa", name: "Visa 1234" },
 ];
 const parse = (text: string) => parseQuickEntry(text, { today, accounts });
 
@@ -67,6 +68,14 @@ test("dates", () => {
   assert.equal(parse("gift 100 31/12").date, "2025-12-31");
   assert.equal(parse("gift 100 2026-11-05").date, "2026-11-05");
   assert.equal(parse("gift 100 31/02").date, undefined);
+  assert.equal(parse("gift 100 28.12.2026").date, "2026-12-28");
+  // A decimal amount is never a date.
+  assert.deepEqual(
+    [parse("coffee 12.05").amount, parse("coffee 12.05").date],
+    ["12.05", undefined],
+  );
+  const dec = parse("coffee 12.5 yesterday");
+  assert.deepEqual([dec.amount, dec.date, dec.payee], ["12.5", "2026-12-29", "coffee"]);
   assert.equal(parse("coffee 15").date, undefined);
 });
 
@@ -83,6 +92,9 @@ test("accounts after a preposition", () => {
   assert.equal(r.accountId, "card");
   assert.equal(r.payee, "groceries");
   assert.equal(parse("taxi 30 with cash").accountId, "cash");
+  // Digits in an account name are not the amount.
+  const visa = parse("coffee 15 from Visa 1234");
+  assert.deepEqual([visa.amount, visa.accountId, visa.payee], ["15", "visa", "coffee"]);
   // "on" only takes an account when one follows.
   const on = parse("spent 15 on coffee");
   assert.equal(on.accountId, undefined);

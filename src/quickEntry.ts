@@ -107,12 +107,14 @@ function validIso(y: number, m: number, d: number): string | undefined {
   return back.getUTCDate() === d ? iso : undefined;
 }
 
-/** A date token: ISO, or day/month (UAE order) with an optional year. A date without a year that
-    would fall after today means last year's. */
+/** A date token: ISO, day/month (UAE order) with an optional year, or day.month.year. "12.05" alone is an
+    amount, never a date. A date without a year that would fall after today means last year's. */
 function dateOf(token: string, today: string): string | undefined {
   const iso = token.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (iso) return validIso(+iso[1], +iso[2], +iso[3]);
-  const dm = token.match(/^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2}|\d{4}))?$/);
+  const dm =
+    token.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?$/) ??
+    token.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);
   if (!dm) return undefined;
   const thisYear = Number(today.slice(0, 4));
   if (dm[3]) {
@@ -258,6 +260,12 @@ export function parseQuickEntry(input: string, options: QuickEntryOptions): Quic
     }
   }
 
+  // Accounts first, so a number in an account name ("Visa 1234") is never read as the amount.
+  if (options.accounts?.length) {
+    const accountId = takeAccount(tokens, options.accounts);
+    if (accountId) result.accountId = accountId;
+  }
+
   // Amount and currency: a number with a currency next to it or stuck to it wins, otherwise the last
   // plain number ("2 coffees 30" is 30).
   type Hit = { index: number; length: number; amount: string; currency?: string };
@@ -287,11 +295,6 @@ export function parseQuickEntry(input: string, options: QuickEntryOptions): Quic
     result.amount = pick.amount;
     if (pick.currency) result.currency = pick.currency;
     tokens.splice(pick.index, pick.length);
-  }
-
-  if (options.accounts?.length) {
-    const accountId = takeAccount(tokens, options.accounts);
-    if (accountId) result.accountId = accountId;
   }
 
   if (!result.type && tokens.some((t) => INCOME_WORDS.has(fold(t)))) result.type = "income";
