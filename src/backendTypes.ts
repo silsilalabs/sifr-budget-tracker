@@ -83,6 +83,20 @@ export interface TotpEnrollment {
   uri: string;
 }
 
+/** One authenticator app (phone) set up for two-factor sign-in. */
+export interface TotpFactorInfo {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+/** How many recovery codes are left. The codes themselves are only shown once. */
+export interface MfaRecoveryStatus {
+  total: number;
+  remaining: number;
+  createdAt: string | null;
+}
+
 export type Table =
   | "accounts"
   | "categories"
@@ -356,7 +370,17 @@ export interface QadrBackend {
   signIn(email: string, password: string): Promise<Session>;
   requestOtp(email: string): Promise<{ otpId: string }>;
   verifyMfaOtp(mfaId: string, otpId: string, code: string): Promise<Session>;
-  enrollTotpMfa?(): Promise<TotpEnrollment>;
+  enrollTotpMfa?(friendlyName?: string): Promise<TotpEnrollment>;
+  /** Verified authenticators, oldest first. */
+  listTotpFactors?(): Promise<TotpFactorInfo[]>;
+  /** Removes one authenticator; two-factor sign-in turns off with the last one. */
+  removeTotpFactor?(factorId: string): Promise<Session>;
+  /** Ten new one-time recovery codes, replacing any old ones. Needs a full (aal2) sign-in. */
+  createMfaRecoveryCodes?(): Promise<string[]>;
+  /** Null where the server doesn't have recovery codes installed yet. */
+  loadMfaRecoveryStatus?(): Promise<MfaRecoveryStatus | null>;
+  /** Signs in with a recovery code in place of the authenticator, turning two-factor off. */
+  redeemMfaRecoveryCode?(code: string): Promise<Session>;
   verifyTotpEnrollment?(factorId: string, code: string): Promise<Session>;
   verifyMfaTotp?(
     factorId: string,

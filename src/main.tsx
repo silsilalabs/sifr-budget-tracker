@@ -271,12 +271,15 @@ import { parseQuickAddUrl, type QuickAddDraft } from "./quickAddLogic";
 import { ensureLocaleLoaded, getGlobalLocale, LocaleProvider, useLocale } from "./i18n";
 import { useMetalPrices } from "./useMetalPrices";
 import { useZewarLink } from "./useZewarLink";
+import { recoveredWithCode } from "./mfaRecoveryNotice";
 const SettingsPage = lazyComponent(() => import("./Settings").then((m) => m.SettingsPage));
 const NotificationSettings = lazyComponent(() => import("./NotificationSettings").then((m) => m.NotificationSettings));
 const DataBackup = lazyComponent(() => import("./DataBackup").then((m) => m.DataBackup));
 const ImportHistory = lazyComponent(() => import("./ImportHistory").then((m) => m.ImportHistory));
 /** A notification email links to ?settings=notifications. */
 function settingsDeepLink() {
+  // After a recovery-code sign-in, Settings asks the person to set up two-factor again.
+  if (recoveredWithCode()) return true;
   return new URLSearchParams(window.location.search).get("settings") === "notifications";
 }
 const ApiKeysSettings = lazyComponent(() => import("./ApiKeysSettings").then((m) => m.ApiKeysSettings));
@@ -405,6 +408,10 @@ function App() {
   >({});
   const [reportDrillThrough, setReportDrillThrough] = useState<ReportTransactionDrillThrough | null>(null);
   useEffect(() => setReportDrillThrough(null), [session?.user.id, demo]);
+  // A recovery-code sign-in opens Settings, where Security asks for two-factor again.
+  useEffect(() => {
+    if (session && !demo && recoveredWithCode()) setPage("Settings");
+  }, [session?.user.id, demo]);
   const readyWorkspaceParts = useRef(new Set<WorkspaceSection>());
   const workspacePartRequests = useRef(new Map<WorkspaceSection, Promise<void>>());
   const lazyWorkspace = Boolean(backend?.loadWorkspaceCore && backend?.loadWorkspaceSection);

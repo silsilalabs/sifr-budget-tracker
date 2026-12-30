@@ -1,7 +1,13 @@
 import { translateText as uiText } from "./i18n";
-import React, { useState } from "react";
-import { KeyRound, Lock, LogOut, Mail, ShieldCheck } from "lucide-react";
-import type { TotpEnrollment } from "./backendTypes";
+import React, { useCallback, useEffect, useState } from "react";
+import { Copy, Download, KeyRound, Lock, LogOut, Mail, ShieldCheck, Smartphone } from "lucide-react";
+import type { MfaRecoveryStatus, TotpEnrollment, TotpFactorInfo } from "./backendTypes";
+import { BRAND } from "./brand";
+import {
+  clearRecoveredNotice,
+  recoveredWithCode,
+  recoveryCodesFile,
+} from "./mfaRecoveryNotice";
 import { backend, type Session } from "./client";
 import { confirmDialog } from "./dialogStore";
 import { errorMessage } from "./domain";
@@ -46,6 +52,42 @@ export function SecuritySettings({
     null,
   );
   const [totpCode, setTotpCode] = useState("");
+  // Adding a second phone, rather than turning two-factor on.
+  const [addingDevice, setAddingDevice] = useState(false);
+  const [deviceName, setDeviceName] = useState("");
+  const [factors, setFactors] = useState<TotpFactorInfo[]>([]);
+  const [recovery, setRecovery] = useState<MfaRecoveryStatus | null>(null);
+  const [freshCodes, setFreshCodes] = useState<string[] | null>(null);
+  const [showRecoveredNotice, setShowRecoveredNotice] = useState(() =>
+    recoveredWithCode(),
+  );
+  const mfaOn = Boolean(session.user.mfaEnabled);
+  const canRecover = isTotpMfa && Boolean(backend?.createMfaRecoveryCodes);
+
+  const refreshTwoFactor = useCallback(async () => {
+    if (!backend || !isTotpMfa || !mfaOn) {
+      setFactors([]);
+      setRecovery(null);
+      return;
+    }
+    const [list, status] = await Promise.all([
+      backend.listTotpFactors?.().catch(() => []) ?? Promise.resolve([]),
+      backend.loadMfaRecoveryStatus?.().catch(() => null) ?? Promise.resolve(null),
+    ]);
+    setFactors(list);
+    setRecovery(status);
+  }, [isTotpMfa, mfaOn]);
+
+  useEffect(() => {
+    void refreshTwoFactor();
+  }, [refreshTwoFactor]);
+
+  useEffect(() => {
+    if (mfaOn && showRecoveredNotice) {
+      clearRecoveredNotice();
+      setShowRecoveredNotice(false);
+    }
+  }, [mfaOn, showRecoveredNotice]);
 
   // Email verification
   const [verifyOpen, setVerifyOpen] = useState(false);
@@ -115,12 +157,15 @@ export function SecuritySettings({
     }
   }
 
-  async function startTotpSetup() {
+  async function startTotpSetup(nextDevice = false) {
     if (!backend?.enrollTotpMfa || busy) return;
     clearFeedback();
     setBusy(true);
     try {
-      const enrollment = await backend.enrollTotpMfa();
+      setAddingDevice(nextDevice);
+      const enrollment = await backend.enrollTotpMfa(
+        nextDevice ? deviceName.trim() || uiText("Second phone") : undefined,
+      );
       setTotpEnrollment(enrollment);
       setTotpCode("");
     } catch (e) {
@@ -137,11 +182,27 @@ export function SecuritySettings({
     setBusy(true);
     try {
       await backend.verifyTotpEnrollment(totpEnrollment.factorId, totpCode);
+      const wasDevice = addingDevice;
       setTotpEnrollment(null);
       setTotpCode("");
-      setNotice(
-        "Two-factor authentication (Authenticator app) is now enabled.",
-      );
+      setAddingDevice(false);
+      setDeviceName("");
+      if (wasDevice) {
+        setNotice(uiText("Second phone added. Either phone's code now works."));
+      } else {
+        setNotice(
+          uiText("Two-factor authentication (Authenticator app) is now enabled."),
+        );
+        // Codes come straight away: this is the moment people can save them.
+        if (backend.createMfaRecoveryCodes) {
+          try {
+            setFreshCodes(await backend.createMfaRecoveryCodes());
+          } catch {
+            /* the Recovery codes row still offers to make them */
+          }
+        }
+      }
+      await refreshTwoFactor();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -169,12 +230,82 @@ export function SecuritySettings({
       }
       setTotpEnrollment(null);
       setTotpCode("");
+      setFreshCodes(null);
       setNotice("Two-factor authentication has been turned off.");
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function removeDevice(factor: TotpFactorInfo) {
+    if (!backend?.removeTotpFactor || busy) return;
+    clearFeedback();
+    const last = factors.length <= 1;
+    const ok = await confirmDialog({
+      title: uiText("Remove this phone?"),
+      message: last
+        ? uiText("It's your only authenticator, so two-factor sign-in turns off.")
+        : uiText("Codes from this phone stop working. Your other phone keeps working."),
+      confirmLabel: uiText("Remove phone"),
+      tone: "danger",
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await backend.removeTotpFactor(factor.id);
+      if (last) setFreshCodes(null);
+      setNotice(uiText("Phone removed."));
+      await refreshTwoFactor();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function makeRecoveryCodes() {
+    if (!backend?.createMfaRecoveryCodes || busy) return;
+    clearFeedback();
+    if (recovery && recovery.total > 0) {
+      const ok = await confirmDialog({
+        title: uiText("Make new recovery codes?"),
+        message: uiText("Your old codes stop working."),
+        confirmLabel: uiText("Make new codes"),
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    try {
+      setFreshCodes(await backend.createMfaRecoveryCodes());
+      await refreshTwoFactor();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyCodes() {
+    if (!freshCodes) return;
+    try {
+      await navigator.clipboard.writeText(freshCodes.join("\n"));
+      setNotice(uiText("Recovery codes copied."));
+    } catch {
+      setError(uiText("Couldn't copy. Download them instead."));
+    }
+  }
+
+  function downloadCodes() {
+    if (!freshCodes) return;
+    const text = recoveryCodesFile(BRAND.name, session.user.email, freshCodes, new Date());
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${BRAND.name.toLowerCase()}-recovery-codes.txt`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function sendVerification() {
@@ -364,6 +495,13 @@ export function SecuritySettings({
           {notice}
         </div>
       )}
+      {showRecoveredNotice && !mfaOn && (
+        <div className="notice" role="status">
+          {uiText(
+            "You signed in with a recovery code, so two-factor sign-in is off. Set it up again below with your new phone.",
+          )}
+        </div>
+      )}
 
       <div className="security-block">
         <div className="security-row">
@@ -481,7 +619,7 @@ export function SecuritySettings({
               variant="secondary"
               type="button"
               disabled={busy}
-              onClick={session.user.mfaEnabled ? disableTotp : startTotpSetup}
+              onClick={session.user.mfaEnabled ? disableTotp : () => startTotpSetup(false)}
             >
               <ShieldCheck size={14} />{" "}
               {session.user.mfaEnabled
@@ -497,6 +635,129 @@ export function SecuritySettings({
             </Button>
           )}
         </div>
+
+        {isTotpMfa && mfaOn && !totpEnrollment && backend?.listTotpFactors && (
+          <div className="security-sub-form">
+            <b>{uiText("Phones with your authenticator")}</b>
+            <p className="muted small">
+              {uiText(
+                "Add a second phone or tablet so you can still sign in if you lose one.",
+              )}
+            </p>
+            {factors.map((f) => (
+              <div className="security-row" key={f.id}>
+                <div>
+                  <Smartphone size={14} /> <span>{f.name}</span>
+                  <p className="muted small">
+                    {uiText("Added")} {f.createdAt.slice(0, 10)}
+                  </p>
+                </div>
+                <div className="security-actions">
+                  <Button
+                    variant="secondary"
+                    className="danger-outline"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => removeDevice(f)}
+                  >
+                    {uiText("Remove")}
+                  </Button>
+                </div>
+              </div>
+            ))}
+            {factors.length < 5 && (
+              <div className="security-inline-form">
+                <TextField
+                  aria-label={uiText("Name for the new phone")}
+                  value={deviceName}
+                  maxLength={40}
+                  onChange={(e) => setDeviceName(e.target.value)}
+                  placeholder={uiText("Name, like Work phone")}
+                />
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => startTotpSetup(true)}
+                >
+                  <Smartphone size={14} /> {uiText("Add another phone")}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {canRecover && mfaOn && !totpEnrollment && (
+          <div className="security-sub-form">
+            <div className="security-row">
+              <div>
+                <b>{uiText("Recovery codes")}</b>
+                <p className="muted small">
+                  {recovery === null
+                    ? uiText("Recovery codes aren't set up on the server yet.")
+                    : recovery.remaining > 0
+                      ? uiText("{n} of {total} codes left. Each one signs you in once if you lose your phone.")
+                          .replace("{n}", String(recovery.remaining))
+                          .replace("{total}", String(recovery.total))
+                      : recovery.total > 0
+                        ? uiText("All your codes are used. Make new ones.")
+                        : uiText("No codes yet. Make them now and keep them somewhere safe, away from your phone.")}
+                </p>
+              </div>
+              {recovery !== null && (
+                <div className="security-actions">
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    disabled={busy}
+                    onClick={makeRecoveryCodes}
+                  >
+                    <KeyRound size={14} />{" "}
+                    {recovery.total > 0
+                      ? uiText("Make new codes")
+                      : uiText("Make recovery codes")}
+                  </Button>
+                </div>
+              )}
+            </div>
+            {freshCodes && freshCodes.length > 0 && (
+              <div className="security-sub-form">
+                <p className="muted small">
+                  {uiText(
+                    "Save these now. They won't be shown again. Each works once, in place of your authenticator code.",
+                  )}
+                </p>
+                <ol
+                  aria-label={uiText("Recovery codes")}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fill, minmax(9rem, 1fr))",
+                    gap: "var(--sl-space-2)",
+                    margin: 0,
+                    paddingInlineStart: "var(--sl-space-5)",
+                  }}
+                >
+                  {freshCodes.map((code) => (
+                    <li key={code}>
+                      <code dir="ltr">{code}</code>
+                    </li>
+                  ))}
+                </ol>
+                <div className="security-actions">
+                  <Button variant="secondary" type="button" onClick={copyCodes}>
+                    <Copy size={14} /> {uiText("Copy")}
+                  </Button>
+                  <Button variant="secondary" type="button" onClick={downloadCodes}>
+                    <Download size={14} /> {uiText("Download")}
+                  </Button>
+                  <Button variant="primary" type="button" onClick={() => setFreshCodes(null)}>
+                    {uiText("I've saved them")}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {isTotpMfa && totpEnrollment && (
           <form onSubmit={submitTotpEnrollment} className="security-sub-form">
@@ -550,7 +811,7 @@ export function SecuritySettings({
             <div className="security-actions">
               <Button variant="primary" type="submit" disabled={busy}>
                 {" "}
-                {uiText("Verify & enable 2FA")}{" "}
+                {addingDevice ? uiText("Verify & add phone") : uiText("Verify & enable 2FA")}{" "}
               </Button>
               <Button
                 variant="secondary"
@@ -559,6 +820,7 @@ export function SecuritySettings({
                 onClick={() => {
                   setTotpEnrollment(null);
                   setTotpCode("");
+                  setAddingDevice(false);
                 }}
               >
                 {" "}

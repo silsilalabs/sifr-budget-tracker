@@ -19,6 +19,10 @@ verify_jwt = false
 [functions.household-activity-push]
 verify_jwt = false
 
+# Recovery codes: takes the JWT of a password sign-in still waiting on the authenticator step.
+[functions.mfa-recovery]
+verify_jwt = true
+
 # Connect Zewar: trades Zewar's one-time code for a link token and fetches its totals.
 [functions.zewar-link]
 verify_jwt = true
