@@ -412,7 +412,7 @@ export function NotificationSettings({
             {uiText("Phone notifications")}{" "}
             <span className="muted small">
               {uiText(
-                "On this phone, household activity arrives as a notification, checked about every 30 minutes while Push notifications and Household activity are on.",
+                "On this phone, bill and budget alerts and household activity arrive as notifications, checked about every 30 minutes while Push notifications is on.",
               )}
             </span>
           </span>

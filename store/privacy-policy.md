@@ -108,6 +108,11 @@ the notifications and emails you turn on.
   pair, nothing else.
 - **xaus.com** provides gold and other metal prices. If you track metal holdings, your device
   asks xaus.com for prices directly, so it sees your IP address. It gets nothing else about you.
+- **Have I Been Pwned** (haveibeenpwned.com) checks a new password against passwords that have
+  leaked in data breaches, when you sign up, reset or change your password. Your password never
+  leaves your device: your device sends only the first 5 characters of a one-way hash of it,
+  which hundreds of other passwords share, and finishes the check itself. The service sees your
+  IP address and those 5 characters, nothing else.
 
 They process data on our behalf, or only see what they need to answer a request, and may not
 use it for anything else. All data travels over

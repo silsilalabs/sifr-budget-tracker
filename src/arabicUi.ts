@@ -102,8 +102,8 @@ export const ARABIC_UI: Record<string, string> = {
   "This expense is shared with your household. Use the full form to change it.":
     "هذا المصروف مشترك مع أسرتك. استخدم النموذج الكامل لتعديله.",
   "Phone notifications": "إشعارات الهاتف",
-  "On this phone, household activity arrives as a notification, checked about every 30 minutes while Push notifications and Household activity are on.":
-    "على هذا الهاتف، يصلك نشاط الأسرة كإشعار يُفحص كل 30 دقيقة تقريبًا ما دامت الإشعارات الفورية ونشاط الأسرة مفعّلة.",
+  "On this phone, bill and budget alerts and household activity arrive as notifications, checked about every 30 minutes while Push notifications is on.":
+    "على هذا الهاتف، تصلك تنبيهات الفواتير والميزانيات ونشاط الأسرة كإشعارات تُفحص كل 30 دقيقة تقريبًا ما دامت الإشعارات الفورية مفعّلة.",
   "Not allowed": "غير مسموح",
   "Allowed": "مسموح",
   "Allow": "السماح",
@@ -2220,6 +2220,11 @@ export const ARABIC_UI: Record<string, string> = {
   "Mark seen": "وضع علامة: تمت المشاهدة",
   "Delete this crash report?": "حذف تقرير العطل هذا؟",
   "If it happens again, it comes back as a new crash.": "إذا تكرر، فسيظهر كعطل جديد.",
+  "Type it": "اكتبها",
+  "coffee 15": "قهوة ١٥",
+  "Payee and amount, like “lunch 42 yesterday” or “+500 salary”. Press Enter to save.": "المستفيد والمبلغ، مثل «غداء ٤٢ أمس» أو «+٥٠٠ راتب». اضغط Enter للحفظ.",
+  "Payee and amount, like “lunch 42 yesterday”.": "المستفيد والمبلغ، مثل «غداء ٤٢ أمس».",
+  "Picked from the category name you typed": "اختيرت من اسم الفئة الذي كتبته",
   "Add adjustment of": "إضافة تسوية بمبلغ",
   "Added on import to match the statement balance": "أُضيفت عند الاستيراد لمطابقة رصيد الكشف",
   "Adding an adjustment records the difference as one uncategorized transaction named “Balance adjustment”.": "تسجّل إضافة التسوية الفرق كمعاملة واحدة بلا فئة باسم «تسوية الرصيد».",

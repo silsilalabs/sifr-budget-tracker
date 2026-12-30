@@ -341,6 +341,8 @@ function useHiddenAmounts() {
     } catch {
       // The switch still works for this visit when storage is unavailable.
     }
+    // The home screen widget follows the switch even when its Home card isn't shown.
+    void platformBridge.setPaydayWidgetHidden(hidden);
   }, [hidden]);
   return [hidden, setHidden] as const;
 }
