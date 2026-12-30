@@ -167,3 +167,6 @@ end;
 $$;
 revoke all on function public.qadr_set_crash_status(uuid, text) from public, anon;
 grant execute on function public.qadr_set_crash_status(uuid, text) to authenticated;
+
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20270101000500', 'crash_reports') on conflict (version) do nothing;

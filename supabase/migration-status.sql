@@ -56,7 +56,8 @@ with repo(version, name) as (values
   ('20261229000200', 'trigger_function_grants'),
   ('20261230000100', 'api_keys'),
   ('20261231000100', 'rules_household_categories'),
-  ('20270101000100', 'zewar_investments')
+  ('20270101000100', 'zewar_investments'),
+  ('20270101000500', 'crash_reports')
 ), missing as (
   select r.version, r.name from repo r
   where not exists (select 1 from supabase_migrations.schema_migrations m where m.version = r.version)
