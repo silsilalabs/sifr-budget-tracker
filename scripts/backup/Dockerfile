@@ -14,7 +14,7 @@ RUN apt-get update \
 # The Supabase CLI is only used to print its pg_dump recipes (--dry-run); keep it quiet.
 ENV DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1 HOME=/tmp
 
-COPY *.sh /opt/sifr-backup/
+COPY *.sh *.sql /opt/sifr-backup/
 RUN chmod +x /opt/sifr-backup/*.sh
 WORKDIR /backups
 ENTRYPOINT ["/opt/sifr-backup/entrypoint.sh"]

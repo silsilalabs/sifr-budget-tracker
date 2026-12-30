@@ -92,7 +92,15 @@ case "$cmd:$mode" in
         echo "DELETE FROM \"${t%%.*}\".\"${t#*.}\";"
       done
       for t in "${tables[@]}"; do copy_block "$t" "$UNPACKED/data.sql"; done
-    } > "$sql"
+      # Foreign keys are off while loading (replica mode), so check every foreign key
+      # into or out of these tables before committing. Rows elsewhere that point at a
+      # row the backup doesn't have, or restored rows pointing at a row that's gone,
+      # abort the whole restore.
+      echo "SET session_replication_role = origin;"
+      printf "SELECT pg_temp.sifr_check_fks(ARRAY[%s]::regclass[]);\n" \
+        "$(printf "'\"%s\".\"%s\"'," $(for t in "${tables[@]}"; do echo "${t%%.*} ${t#*.}"; done) | sed 's/,$//')"
+    } > "$sql.body"
+    cat /opt/sifr-backup/check_fks.sql "$sql.body" > "$sql"
     confirm "$TARGET_DB_URL" "replace all rows of: ${tables[*]}"
     pq "$TARGET_DB_URL" --single-transaction -f "$sql"
     grep -E "^($(IFS='|'; echo "${tables[*]}"))"$'\t' "$UNPACKED/row_counts.tsv" > "$UNPACKED/row_counts.tsv.sel"

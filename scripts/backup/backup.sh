@@ -12,7 +12,11 @@ source /opt/sifr-backup/lib.sh
 : "${AGE_RECIPIENT:?Set AGE_RECIPIENT (the age public key) in .env}"
 [[ "$AGE_RECIPIENT" == age1* ]] || die "AGE_RECIPIENT must be an age public key (age1...). Never put the private key here."
 
-STAMP="$(date +%Y-%m-%d_%H%M)"
+# One backup at a time, whether started by the schedule or by hand.
+exec 9> "$STATE_DIR/backup.lock"
+flock -n 9 || die "Another backup is running. Try again when it has finished."
+
+STAMP="$(date +%Y-%m-%d_%H%M%S)"
 OUT="$BACKUP_DIR/sifr-$STAMP.tar.age"
 WORK="$(mktemp -d -p "$BACKUP_DIR" .work-XXXXXX)"
 cleanup() {
@@ -24,6 +28,7 @@ cleanup() {
   if (( status != 0 )); then health fail; log "Backup $STAMP FAILED, nothing new was kept"; fi
 }
 trap cleanup EXIT
+[[ ! -e "$OUT" ]] || die "$OUT already exists"
 
 health start
 log "Backup $STAMP starting"

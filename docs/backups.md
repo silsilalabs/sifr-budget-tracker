@@ -101,8 +101,8 @@ to type its host name first.
 ### Look at an old copy (safe, changes nothing live)
 
 ```sh
-docker compose run --rm -it backup restore sifr-2026-12-30_0300.tar.age --scratch
-docker compose exec verify-db psql -U supabase_admin -d restore_sifr_2026_12_30_0300
+docker compose run --rm -it backup restore sifr-2026-12-30_030000.tar.age --scratch
+docker compose exec verify-db psql -U supabase_admin -d restore_sifr_2026_12_30_030000
 ```
 
 ### Undo a bad SQL script: put chosen tables back
@@ -117,7 +117,7 @@ docker compose run --rm -it \
   backup restore latest --tables public.qadr_transactions,public.qadr_accounts
 ```
 
-It checks afterwards that each table's row count matches the backup.
+Before committing, it checks every link into and out of those tables. If, say, a transaction added since the backup points at an account the backup doesn't have, nothing is changed and it names the tables to add to the list. Afterwards it checks that each table's row count matches the backup.
 
 ### Rebuild everything in a new Supabase project
 
