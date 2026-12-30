@@ -2,6 +2,7 @@ import { useState, type ErrorInfo, type ReactNode } from "react";
 import { Button, ErrorBoundary, ErrorState } from "@silsilalabs/ui";
 import { Copy, Home, RefreshCw } from "lucide-react";
 import { translateText as uiText } from "./i18n";
+import { reportCrash } from "./crashReporter";
 
 /**
  * True when the error came from downloading a part of the app that loads on
@@ -138,6 +139,8 @@ export function CrashBoundary({
       onError={(error: unknown, info: ErrorInfo) => {
         setComponentStack(info.componentStack ?? undefined);
         console.error("[crash]", error);
+        // A failed download is a connection problem, not a bug.
+        if (!isLoadFailure(error)) reportCrash(error, "render", info.componentStack ?? undefined);
       }}
       fallback={({ error, reset }) => (
         <CrashFallback

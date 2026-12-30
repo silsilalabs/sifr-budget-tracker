@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="payday_widget_background">#221A26</color>
+    <color name="payday_widget_title">#D9B8E3</color>
+    <color name="payday_widget_figure">#F5EEF7</color>
+    <color name="payday_widget_short">#FFB4AB</color>
+    <color name="payday_widget_muted">#B9ABBE</color>
+</resources>

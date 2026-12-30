@@ -111,6 +111,21 @@ export interface NativeSmsProcessedEvent {
   accountId?: string;
 }
 
+/** The "Until payday" figure the Android home screen widget shows. Amounts are minor units. */
+export interface PaydayWidgetSnapshot {
+  /** UAE date (yyyy-mm-dd) the figure was worked out on. */
+  computedOn: string;
+  payday: string;
+  free: number;
+  daily: number;
+  currency: string;
+  decimals: number;
+  hidden: boolean;
+  locale: "en" | "ar";
+  /** The app's formatting of the figure for computedOn ("" when amounts are hidden). */
+  figureText: string;
+}
+
 interface QadrSmsPluginInterface {
   getPermissionStatus(): Promise<SmsPermissionStatus>;
   requestSmsPermissions(): Promise<SmsPermissionStatus>;
@@ -137,6 +152,9 @@ interface QadrSmsPluginInterface {
   }): Promise<{ ok: boolean }>;
   syncAuthSession(options: NativeAuthRegistration): Promise<{ ok: boolean }>;
   clearAuthSession(): Promise<{ ok: boolean }>;
+  setPaydayWidget(options: PaydayWidgetSnapshot): Promise<{ ok: boolean }>;
+  clearPaydayWidget(): Promise<{ ok: boolean }>;
+  setPaydayWidgetHidden(options: { hidden: boolean }): Promise<{ ok: boolean }>;
   authStorageGetItem(options: {
     key: string;
   }): Promise<{ value: string | null }>;
@@ -211,6 +229,8 @@ interface QadrSmsPluginInterface {
     subtitle?: string;
   }): Promise<{ authenticated: boolean }>;
   getPendingDeepLink(): Promise<{ event: NativeDeepLinkEvent | null }>;
+  /** Android crashes saved on the phone since the last call (JSON strings); each is removed once read. */
+  takeCrashReports(): Promise<{ reports: string[] }>;
   addListener(
     eventName: "deepLink",
     listenerFunc: (event: NativeDeepLinkEvent) => void,
@@ -577,6 +597,26 @@ export const platformBridge = {
     }
   },
 
+  /** Updates the Android home screen widget. Does nothing on web. */
+  async setPaydayWidget(snapshot: PaydayWidgetSnapshot): Promise<void> {
+    if (!isNativePlatform() || getPlatform() !== "android") return;
+    try {
+      await QadrSmsNative.setPaydayWidget(snapshot);
+    } catch {
+      /* an older native build without the widget */
+    }
+  },
+
+  /** Applies Hide amounts to the widget's saved figure. Does nothing on web. */
+  async setPaydayWidgetHidden(hidden: boolean): Promise<void> {
+    if (!isNativePlatform() || getPlatform() !== "android") return;
+    try {
+      await QadrSmsNative.setPaydayWidgetHidden({ hidden });
+    } catch {
+      /* an older native build without the widget */
+    }
+  },
+
   async clearAuthSession(): Promise<void> {
     if (!isNativePlatform() || getPlatform() !== "android") return;
     try {
@@ -695,6 +735,23 @@ export const platformBridge = {
       return Boolean(res.authenticated);
     } catch {
       return false;
+    }
+  },
+
+  /** Crashes of the Android app itself, saved by CrashRecorder.kt, to send now that the app runs again. */
+  async takeCrashReports(): Promise<unknown[]> {
+    if (!isNativePlatform() || getPlatform() !== "android") return [];
+    try {
+      const res = await QadrSmsNative.takeCrashReports();
+      return (res.reports ?? []).flatMap((text) => {
+        try {
+          return [JSON.parse(text) as unknown];
+        } catch {
+          return [];
+        }
+      });
+    } catch {
+      return [];
     }
   },
 

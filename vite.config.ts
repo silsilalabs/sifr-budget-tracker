@@ -53,7 +53,15 @@ function precacheList(): Plugin {
   };
 }
 
+/** The build crash reports name: the commit on Vercel, the version in Android releases. */
+const buildName =
+  process.env.QADR_VERSION_NAME?.trim() ||
+  process.env.VERCEL_GIT_COMMIT_SHA?.trim().slice(0, 7) ||
+  process.env.GITHUB_SHA?.trim().slice(0, 7) ||
+  "dev";
+
 export default defineConfig({
+  define: { __SIFR_BUILD__: JSON.stringify(buildName) },
   plugins: [silsilaLocales(), react(), brandHtml(), legalPages(), precacheList()],
   server: { allowedHosts: ["terminal.local"] },
   build: {

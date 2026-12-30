@@ -4,6 +4,11 @@ import { readAllByKeyset, type KeysetProgress } from "./keysetPages.ts";
 import { normalizeCategoryMovePreview } from "./categoryMovePreview.ts";
 import { smsRecordId } from "./sms/hash.ts";
 import {
+  isPasswordLeaked,
+  LEAKED_PASSWORD_MESSAGE,
+  type LeakedPasswordCheck,
+} from "./leakedPassword.ts";
+import {
   createClient,
   type Session as SupabaseSession,
   type SupabaseClient,
@@ -59,6 +64,7 @@ import {
   type ZewarLinkStatus,
 } from "./zewarLink.ts";
 import { API_KEY_COLUMNS, normalizeApiKey, type ApiKeysBackend } from "./apiKeys.ts";
+import { normalizeCrashGroup, type CrashReportsBackend } from "./crashReportsAdmin.ts";
 import {
   loanPayoffPlanPayload,
   normalizeLoanPayoffPlan,
@@ -221,6 +227,8 @@ export interface SupabaseBackendOptions {
   autoRefreshToken?: boolean;
   detectSessionInUrl?: boolean;
   storageKey?: string;
+  /** Checks new passwords against known breaches. Defaults to Have I Been Pwned in the browser. */
+  checkLeakedPassword?: LeakedPasswordCheck | null;
 }
 
 const AUTH_CALLBACK_PARAMS = [
@@ -371,11 +379,13 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
   private session: Session | null = null;
   private pendingMfa = false;
   private apiKeysBackend?: ApiKeysBackend;
+  private crashReportsBackend?: CrashReportsBackend;
   private listeners = new Set<(session: Session | null) => void>();
   private fetcher: typeof fetch;
   private redirectTo?: string;
   private openOAuthUrl?: (url: string) => Promise<void>;
   private detectSessionInUrl: boolean;
+  private checkLeakedPassword?: LeakedPasswordCheck;
   readonly storageKey: string;
   private handledRedirects = new Set<string>();
 
@@ -416,6 +426,11 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     this.detectSessionInUrl =
       options.detectSessionInUrl ?? (isBrowser && !fetcher);
     this.storageKey = options.storageKey ?? SUPABASE_AUTH_STORAGE_KEY;
+    this.checkLeakedPassword =
+      options.checkLeakedPassword === null
+        ? undefined
+        : (options.checkLeakedPassword ??
+          (isBrowser && !fetcher ? (pw) => isPasswordLeaked(pw) : undefined));
 
     this.client = createClient(this.url, this.anonKey, {
       auth: {
@@ -991,6 +1006,15 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     if (error) throw this.toError(error);
   }
 
+  /** Refuses a new password that is known to have leaked in a data breach. */
+  private async rejectLeakedPassword(password: string): Promise<void> {
+    if (this.checkLeakedPassword && (await this.checkLeakedPassword(password))) {
+      throw new BackendError(LEAKED_PASSWORD_MESSAGE, 400, {
+        password: { code: "leaked_password", message: LEAKED_PASSWORD_MESSAGE },
+      });
+    }
+  }
+
   async confirmPasswordReset(
     token: string,
     password: string,
@@ -999,6 +1023,7 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     if (password !== passwordConfirm) {
       throw new BackendError("Passwords do not match.", 400);
     }
+    await this.rejectLeakedPassword(password);
     const trimmed = token.trim();
     if (trimmed) {
       const { error: otpErr } = await this.client.auth.verifyOtp({
@@ -1046,6 +1071,7 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     const wrong = () =>
       new BackendError("Current password is incorrect.", 400);
     if (!oldPassword || !this.session.user.email) throw wrong();
+    await this.rejectLeakedPassword(password);
     // Verify with a direct token request so the live (possibly AAL2) session
     // in this.client is never replaced or downgraded.
     const response = await this.fetcher(
@@ -1115,6 +1141,7 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     email: string,
     password: string,
   ): Promise<{ session: Session | null; verificationRequired: boolean }> {
+    await this.rejectLeakedPassword(password);
     const { data, error } = await this.client.auth.signUp({
       email: email.trim(),
       password,
@@ -2277,6 +2304,27 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
         const { data, error, status } = await this.client.from("qadr_api_keys").delete().eq("id", id).select("id");
         if (error) throw this.toError(error, status);
         if (!data?.length) throw new Error("That key was already turned off. Reload to see your keys.");
+      },
+    });
+  }
+
+  /** Crash reports for the app owner (migration 20270101000500_crash_reports.sql). */
+  get crashReports(): CrashReportsBackend {
+    return (this.crashReportsBackend ??= {
+      isOwner: async () => {
+        if (!this.session) return false;
+        try {
+          return (await this.rpc<boolean>("qadr_is_app_admin")) === true;
+        } catch {
+          return false;
+        }
+      },
+      list: async () => {
+        const rows = await this.rpc<Record<string, unknown>[]>("qadr_list_crash_reports");
+        return (rows ?? []).map(normalizeCrashGroup);
+      },
+      setStatus: async (id, status) => {
+        await this.rpc("qadr_set_crash_status", { p_id: id, p_status: status });
       },
     });
   }

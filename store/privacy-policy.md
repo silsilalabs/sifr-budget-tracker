@@ -1,6 +1,6 @@
 # {app} privacy policy
 
-**Last updated:** 23 December 2026
+**Last updated:** 30 December 2026
 
 {app} is a personal budgeting app made by Silsila Labs ("we"). This policy explains what
 the app stores, why, and the choices you have. It covers the Android app and the web app.
@@ -68,9 +68,22 @@ asks Zewar for your holdings' totals, so they can count in your net worth. Zewar
 Silsila Labs app with its own account. No {app} transactions are sent to Zewar. You can unlink
 it in Settings at any time.
 
+## Crash reports
+
+When {app} crashes, on the web or on Android, it sends us a crash report so we can fix the
+problem. A report holds the type of error, a short error message with any numbers, quoted text,
+email addresses and links taken out, the places in {app}'s own code where it happened, the name
+of the page you were on and the app version.
+
+A report never holds your account, email address, amounts, payees, notes or messages. It is
+sent without your sign-in, so we can't tell whose device it came from. Reports are kept for up
+to 180 days after a crash last happened. You can turn crash reports off in Settings > Crash
+reports.
+
 ## What we don't do
 
-- We don't show ads and don't use advertising or analytics trackers.
+- We don't show ads and don't use advertising or analytics trackers. The crash reports above
+  are our own, stored with the rest of {app}'s data.
 - We don't sell your data or share it with anyone for their own use.
 - We don't use your data to train models shared with other users.
 
@@ -95,6 +108,11 @@ the notifications and emails you turn on.
   pair, nothing else.
 - **xaus.com** provides gold and other metal prices. If you track metal holdings, your device
   asks xaus.com for prices directly, so it sees your IP address. It gets nothing else about you.
+- **Have I Been Pwned** (haveibeenpwned.com) checks a new password against passwords that have
+  leaked in data breaches, when you sign up, reset or change your password. Your password never
+  leaves your device: your device sends only the first 5 characters of a one-way hash of it,
+  which hundreds of other passwords share, and finishes the check itself. The service sees your
+  IP address and those 5 characters, nothing else.
 
 They process data on our behalf, or only see what they need to answer a request, and may not
 use it for anything else. All data travels over

@@ -47,6 +47,7 @@ import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff.ts";
 import type { MetalHolding, MetalHoldingDraft } from "./metalHoldings.ts";
 import type { ZewarLinkAction, ZewarLinkStatus } from "./zewarLink.ts";
 import type { ApiKeysBackend } from "./apiKeys.ts";
+import type { CrashReportsBackend } from "./crashReportsAdmin.ts";
 import type { NetWorthPlanningData } from "./netWorthPlanningStore.ts";
 import type { WorkspaceSection } from "./workspaceData.ts";
 import type { KeysetProgress } from "./keysetPages.ts";
@@ -467,6 +468,8 @@ export interface QadrBackend {
   zewarLink?(request: ZewarLinkAction): Promise<ZewarLinkStatus & { moved?: string[] }>;
   /** Keys a person makes so their own programs can read their data. Absent where there is no API. */
   apiKeys?: ApiKeysBackend;
+  /** Crash reports, for the app owner only (src/crashReportsAdmin.ts). Absent where there are none. */
+  crashReports?: CrashReportsBackend;
   saveTransactionWithReceipt(
     value: Record<string, unknown>,
     id?: string,

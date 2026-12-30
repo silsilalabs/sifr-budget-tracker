@@ -71,7 +71,7 @@ notice.
 service provider, which Play doesn't count as sharing. What household members see is
 shared by the user's own choice, which Play also doesn't count as sharing.
 
-**Collected** (none of it is processed ephemerally; none is used for ads or analytics):
+**Collected** (none of it is processed ephemerally; none is used for ads; only crash logs are used for analytics):
 
 | Data type | Required or optional | Purposes | What it is in the app |
 | --- | --- | --- | --- |
@@ -84,15 +84,21 @@ shared by the user's own choice, which Play also doesn't count as sharing.
 | Photos and videos: Photos | Optional | App functionality | Profile picture and receipt photos, if you add them |
 | Files and docs | Optional | App functionality | Receipt PDFs attached to a transaction |
 | App activity: Other user-generated content | Optional | App functionality | Notes, category and household names, import presets |
+| App info and performance: Crash logs | Optional | Analytics | When the app crashes: the error type, a cleaned message, code locations, the page name and the app version. Sent without sign-in, so not linked to the user; no ids, email, amounts, payees or message text. Users can turn it off in Settings > Crash reports |
 
-Not collected: location, contacts, calendar, device ids, crash logs, analytics. CSV and PDF
+Not collected: location, contacts, calendar, device ids, diagnostics, other analytics. CSV and PDF
 bank statements are read on the phone; only the transactions you save leave it.
 
 Exempt by Play's rules: unparsed SMS shapes synced between your own devices are end-to-end
 encrypted (AES-256-GCM), so they aren't readable by the developer and aren't "collected".
 
-If you later add crash reporting, analytics or opt-in model training on users' data, update
-this form first.
+Crash logs: in the form, answer **Collected: Yes, Shared: No, Processed ephemerally: No,
+Required or optional: Optional (users can turn it off), Purpose: Analytics**. Play asks whether
+the data is linked to the user only at the summary level; crash reports carry no account id
+(docs/crash-reports.md).
+
+If you later add other analytics or opt-in model training on users' data, update this form
+first.
 
 ## Financial features
 
