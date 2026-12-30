@@ -56,6 +56,7 @@ import type { AttributedPersonalExpenseSave } from "./EditorModal";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { buildHistoryLookup, findInHistory } from "./ledger/history";
+import { matchCategoryByName, parseQuickEntry } from "./quickEntry";
 import { SelectField } from "./ui/SelectField";
 import { PaydayHint } from "./UntilPayday";
 import { isBackdropClick } from "./ui/backdropClick";
@@ -102,6 +103,7 @@ export function QuickAddModal({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  const quickRef = useRef<HTMLInputElement>(null);
 
   const [type, setType] = useState<QuickAddKind>(
     initialDraft?.type ?? "expense",
@@ -191,24 +193,41 @@ export function QuickAddModal({
   );
   const categoryPicked = useRef(Boolean(initialDraft?.categoryId));
   const [autoCategoryId, setAutoCategoryId] = useState("");
+  const [autoFromHistory, setAutoFromHistory] = useState(false);
   const pickableIds = (
     categoryGroups.length
       ? categoryGroups.flatMap((g) => g.categories)
       : ledger.categories
   ).map((c) => c.id);
   const pickableKey = pickableIds.join(",");
+  // Without history, a category named in the payee ("groceries", "taxi") is the next best guess.
+  const pickableCategories = (
+    categoryGroups.length
+      ? categoryGroups.flatMap((g) => g.categories)
+      : ledger.categories
+  );
   useEffect(() => {
     if (categoryPicked.current) return;
+    const offered = pickableKey.split(",");
     const past =
       type === "expense" && payee.trim()
         ? findInHistory(categoryHistory, payee)
         : null;
+    const named =
+      type !== "transfer" && payee.trim()
+        ? matchCategoryByName(payee, pickableCategories)
+        : undefined;
     const next =
-      past && pickableKey.split(",").includes(past.category_id)
+      past && offered.includes(past.category_id)
         ? past.category_id
-        : "";
+        : named && offered.includes(named.id)
+          ? named.id
+          : "";
     setAutoCategoryId(next);
+    setAutoFromHistory(Boolean(past && next === past.category_id));
     setCategoryId(next);
+    // pickableCategories follows pickableKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [payee, type, categoryHistory, pickableKey]);
 
   const selectedOwnedCategory =
@@ -301,8 +320,80 @@ export function QuickAddModal({
 
   useEffect(() => {
     dialog.current?.showModal();
-    amountRef.current?.focus();
+    // A share or deep link already filled the fields, so the amount is what's left to check.
+    if (initialDraft?.amount) amountRef.current?.focus();
+    else quickRef.current?.focus();
   }, []);
+
+  // "coffee 15", "lunch 42 yesterday", "+500 salary": one line fills the fields below. Each field the line
+  // filled goes back to how it was when the line stops saying it, and every field can still be changed by hand.
+  const [quickText, setQuickText] = useState("");
+  const quickBefore = useRef<{
+    type?: QuickAddKind;
+    date?: string;
+    currency?: string;
+    accountId?: string;
+    tags?: string[];
+  }>({});
+  function applyQuickText(text: string) {
+    setQuickText(text);
+    const parsed = parseQuickEntry(text, {
+      today: today(),
+      accounts: usableAccounts,
+    });
+    const before = quickBefore.current;
+    setEnteredAmount(parsed.amount ?? "");
+    setUserEditedAccountAmount(false);
+    setPayee(parsed.payee);
+
+    if (parsed.type) {
+      if (before.type === undefined) before.type = type;
+      setType(parsed.type);
+    } else if (before.type !== undefined) {
+      setType(before.type);
+      before.type = undefined;
+    }
+
+    if (parsed.date) {
+      if (before.date === undefined) before.date = date;
+      setDate(parsed.date);
+    } else if (before.date !== undefined) {
+      setDate(before.date);
+      before.date = undefined;
+    }
+
+    let nextAccountId = accountId;
+    if (parsed.accountId) {
+      if (before.accountId === undefined) before.accountId = accountId;
+      nextAccountId = parsed.accountId;
+    } else if (before.accountId !== undefined) {
+      nextAccountId = before.accountId;
+      before.accountId = undefined;
+    }
+    if (nextAccountId !== accountId) setAccountId(nextAccountId);
+    const nextAccCurr = accountCurrency(
+      ledger.accounts.find((a) => a.id === nextAccountId),
+    );
+
+    if (parsed.currency) {
+      if (before.currency === undefined)
+        before.currency = txCurrency === accCurr ? "" : txCurrency;
+      setTxCurrency(parsed.currency);
+    } else if (before.currency !== undefined) {
+      setTxCurrency(before.currency || nextAccCurr);
+      before.currency = undefined;
+    } else if (txCurrency === accCurr && nextAccCurr !== accCurr) {
+      setTxCurrency(nextAccCurr);
+    }
+
+    if (parsed.tags.length) {
+      if (before.tags === undefined) before.tags = tags;
+      setTags([...new Set([...(before.tags ?? []), ...parsed.tags])]);
+    } else if (before.tags !== undefined) {
+      setTags(before.tags);
+      before.tags = undefined;
+    }
+  }
 
   useEffect(() => {
     if (!accountId && ledger.accounts.length > 0) {
@@ -619,6 +710,20 @@ export function QuickAddModal({
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="quick-add-form">
+          <TextField
+            ref={quickRef}
+            label={uiText("Type it")}
+            name="quick_entry"
+            autoComplete="off"
+            enterKeyHint="done"
+            placeholder={uiText("coffee 15")}
+            value={quickText}
+            disabled={busy}
+            onChange={(e) => applyQuickText(e.target.value)}
+            hint={uiText(
+              "Payee and amount, like “lunch 42 yesterday” or “+500 salary”. Press Enter to save.",
+            )}
+          />
           <div
             className="quick-add-kinds"
             role="group"
@@ -816,7 +921,9 @@ export function QuickAddModal({
                 }}
                 hint={
                   autoCategoryId && autoCategoryId === categoryId
-                    ? uiText("Picked from your past expenses with this payee")
+                    ? autoFromHistory
+                      ? uiText("Picked from your past expenses with this payee")
+                      : uiText("Picked from the category name you typed")
                     : undefined
                 }
               >
