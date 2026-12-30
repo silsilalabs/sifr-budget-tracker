@@ -46,3 +46,8 @@ function grants). 52 of 55 files were live. Three had never been applied:
 `20261229000200_trigger_function_grants` (renamed from `20261229000100`, which
 `budget_rollover` also used). Before then, Supabase's list held only 6 entries
 from the first setup, with versions that don't match any file; they can stay.
+
+So on that database, run `supabase/one-off/2026-12-30-live-catch-up.sql` once
+before relying on `migration-status.sql`. It records the 52 live changes and
+applies the 3 missing ones. A fresh database doesn't need it: pasting every
+migration in order records each one.
