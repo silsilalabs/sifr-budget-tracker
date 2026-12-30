@@ -26,3 +26,7 @@ verify_jwt = true
 # Read-only API: authenticated by a person's own API key instead of a Supabase JWT.
 [functions.api]
 verify_jwt = false
+
+# Crash reports from the app: no sign-in, so reports can't be tied to an account.
+[functions.crash-report]
+verify_jwt = false

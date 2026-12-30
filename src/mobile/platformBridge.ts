@@ -211,6 +211,8 @@ interface QadrSmsPluginInterface {
     subtitle?: string;
   }): Promise<{ authenticated: boolean }>;
   getPendingDeepLink(): Promise<{ event: NativeDeepLinkEvent | null }>;
+  /** Android crashes saved on the phone since the last call (JSON strings); each is removed once read. */
+  takeCrashReports(): Promise<{ reports: string[] }>;
   addListener(
     eventName: "deepLink",
     listenerFunc: (event: NativeDeepLinkEvent) => void,
@@ -695,6 +697,23 @@ export const platformBridge = {
       return Boolean(res.authenticated);
     } catch {
       return false;
+    }
+  },
+
+  /** Crashes of the Android app itself, saved by CrashRecorder.kt, to send now that the app runs again. */
+  async takeCrashReports(): Promise<unknown[]> {
+    if (!isNativePlatform() || getPlatform() !== "android") return [];
+    try {
+      const res = await QadrSmsNative.takeCrashReports();
+      return (res.reports ?? []).flatMap((text) => {
+        try {
+          return [JSON.parse(text) as unknown];
+        } catch {
+          return [];
+        }
+      });
+    } catch {
+      return [];
     }
   },
 

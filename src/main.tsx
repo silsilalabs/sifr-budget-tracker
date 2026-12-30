@@ -1,3 +1,4 @@
+import "./crashSetup";
 import { mainCurrency, setMainCurrency } from "./currency";
 import {
   attributableCategories,
@@ -44,6 +45,7 @@ import {
 import { ConfirmHost } from "./ConfirmHost";
 import { PageLoading, lazyComponent, preloadWhenIdle } from "./lazyComponent";
 import { CrashBoundary } from "./CrashScreen";
+import { setCrashContext } from "./crashReporter";
 import { MissingCollectionError, type SettleFromTransferInput } from "./backendTypes";
 import { ItemMenuHost } from "./ui/ItemMenu";
 import { ItemActionsContext, type ItemActionsApi } from "./itemActions";
@@ -277,8 +279,10 @@ const DataBackup = lazyComponent(() => import("./DataBackup").then((m) => m.Data
 const ImportHistory = lazyComponent(() => import("./ImportHistory").then((m) => m.ImportHistory));
 /** A notification email links to ?settings=notifications. */
 function settingsDeepLink() {
-  return new URLSearchParams(window.location.search).get("settings") === "notifications";
+  const link = new URLSearchParams(window.location.search).get("settings");
+  return link === "notifications" || link === "crashes";
 }
+const CrashReportSettings = lazyComponent(() => import("./CrashReportSettings").then((m) => m.CrashReportSettings));
 const ApiKeysSettings = lazyComponent(() => import("./ApiKeysSettings").then((m) => m.ApiKeysSettings));
 const ZewarLinkSettings = lazyComponent(() => import("./ZewarLinkSettings").then((m) => m.ZewarLinkSettings));
 const ZewarReviewDialog = lazyComponent(() => import("./ZewarReviewDialog").then((m) => m.ZewarReviewDialog));
@@ -405,6 +409,7 @@ function App() {
   >({});
   const [reportDrillThrough, setReportDrillThrough] = useState<ReportTransactionDrillThrough | null>(null);
   useEffect(() => setReportDrillThrough(null), [session?.user.id, demo]);
+  useEffect(() => setCrashContext(page), [page]);
   const readyWorkspaceParts = useRef(new Set<WorkspaceSection>());
   const workspacePartRequests = useRef(new Map<WorkspaceSection, Promise<void>>());
   const lazyWorkspace = Boolean(backend?.loadWorkspaceCore && backend?.loadWorkspaceSection);
@@ -4554,6 +4559,13 @@ function App() {
                 signedIn={!demo && Boolean(session)}
               />
             </>
+          }
+          crashReports={
+            <CrashReportSettings
+              key={demo ? "demo" : session?.user.id ?? "signed-out"}
+              api={demo ? undefined : backend?.crashReports}
+              signedIn={!demo && Boolean(session)}
+            />
           }
           smsSection={
             <LearnedTemplatesSection

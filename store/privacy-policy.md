@@ -1,6 +1,6 @@
 # {app} privacy policy
 
-**Last updated:** 23 December 2026
+**Last updated:** 30 December 2026
 
 {app} is a personal budgeting app made by Silsila Labs ("we"). This policy explains what
 the app stores, why, and the choices you have. It covers the Android app and the web app.
@@ -68,9 +68,22 @@ asks Zewar for your holdings' totals, so they can count in your net worth. Zewar
 Silsila Labs app with its own account. No {app} transactions are sent to Zewar. You can unlink
 it in Settings at any time.
 
+## Crash reports
+
+When {app} crashes, on the web or on Android, it sends us a crash report so we can fix the
+problem. A report holds the type of error, a short error message with any numbers, quoted text,
+email addresses and links taken out, the places in {app}'s own code where it happened, the name
+of the page you were on and the app version.
+
+A report never holds your account, email address, amounts, payees, notes or messages. It is
+sent without your sign-in, so we can't tell whose device it came from. Reports are kept for up
+to 180 days after a crash last happened. You can turn crash reports off in Settings > Crash
+reports.
+
 ## What we don't do
 
-- We don't show ads and don't use advertising or analytics trackers.
+- We don't show ads and don't use advertising or analytics trackers. The crash reports above
+  are our own, stored with the rest of {app}'s data.
 - We don't sell your data or share it with anyone for their own use.
 - We don't use your data to train models shared with other users.
 
