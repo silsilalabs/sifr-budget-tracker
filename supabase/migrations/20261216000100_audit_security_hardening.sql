@@ -73,4 +73,7 @@ end $$;
 revoke insert, update, delete on table public.qadr_fx_rates from authenticated;
 grant select on table public.qadr_fx_rates to authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261216000100', 'audit_security_hardening') on conflict (version) do nothing;
+
 commit;

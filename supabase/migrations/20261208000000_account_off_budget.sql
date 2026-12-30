@@ -9,4 +9,7 @@ begin;
 alter table public.qadr_accounts
   add column if not exists off_budget boolean not null default false;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261208000000', 'account_off_budget') on conflict (version) do nothing;
+
 commit;

@@ -385,4 +385,7 @@ grant execute on function public.qadr_api_transactions(uuid, date, date, date, u
 grant execute on function public.qadr_api_add_transaction(uuid, jsonb) to service_role;
 grant execute on function public.qadr_api_edit_transaction(uuid, uuid, jsonb) to service_role;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261230000100', 'api_keys') on conflict (version) do nothing;
+
 commit;

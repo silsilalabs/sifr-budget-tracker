@@ -65,4 +65,7 @@ create index if not exists qadr_rules_set_category_id_idx on public.qadr_rules (
 create index if not exists qadr_rules_share_household_id_idx on public.qadr_rules (share_household_id);
 create index if not exists qadr_transactions_share_household_id_idx on public.qadr_transactions (share_household_id);
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261220000100', 'database_advisor_fixes') on conflict (version) do nothing;
+
 commit;

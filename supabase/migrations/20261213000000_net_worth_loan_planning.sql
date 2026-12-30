@@ -237,4 +237,7 @@ grant select, insert, update, delete on public.qadr_loan_payoff_plans to authent
 grant select, insert, update, delete on public.qadr_loan_payoff_plans to service_role;
 revoke execute on function public.qadr_loan_payoff_plan_guard() from public, anon, authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261213000000', 'net_worth_loan_planning') on conflict (version) do nothing;
+
 commit;

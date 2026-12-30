@@ -36,4 +36,7 @@ create trigger qadr_touch
   before insert or update on public.qadr_loan_payoff_plans
   for each row execute function public.qadr_touch_net_worth_planning();
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261215000100', 'fix_net_worth_planning_timestamps') on conflict (version) do nothing;
+
 commit;

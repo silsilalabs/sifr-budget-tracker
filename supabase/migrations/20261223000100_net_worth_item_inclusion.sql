@@ -93,4 +93,7 @@ begin
   return public.qadr_op_store(uid, $3, 'net-worth-save', op_hash, public.qadr_nw_sync(i.id));
 end $function$;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261223000100', 'net_worth_item_inclusion') on conflict (version) do nothing;
+
 commit;

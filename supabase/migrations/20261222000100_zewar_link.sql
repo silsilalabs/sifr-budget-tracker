@@ -38,4 +38,7 @@ alter table public.qadr_zewar_links enable row level security;
 revoke all on public.qadr_zewar_links from anon, authenticated;
 grant select, insert, update, delete on public.qadr_zewar_links to service_role;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261222000100', 'zewar_link') on conflict (version) do nothing;
+
 commit;
