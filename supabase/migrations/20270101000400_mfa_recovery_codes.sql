@@ -169,4 +169,7 @@ grant execute on function public.qadr_mfa_recovery_create(), public.qadr_mfa_rec
 grant execute on function public.qadr_mfa_recovery_redeem(uuid, text),
   public.qadr_mfa_recovery_reset(uuid), public.qadr_mfa_recovery_hash(uuid, text) to service_role;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20270101000400', 'mfa_recovery_codes') on conflict (version) do nothing;
+
 commit;
