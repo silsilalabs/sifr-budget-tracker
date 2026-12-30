@@ -378,4 +378,7 @@ grant execute on function
   public.qadr_create_personal_attributed_expense(uuid, uuid, uuid, bigint, date, text, text, bigint, jsonb, numeric, text, numeric, date, text, text)
   to authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261212001000', 'personal_card_household_attribution') on conflict (version) do nothing;
+
 commit;

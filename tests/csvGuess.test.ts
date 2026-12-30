@@ -27,7 +27,7 @@ test("separate debit and credit columns turn on split", () => {
       "Credit",
       "Balance",
     ]),
-    { date: 0, payee: 1, debit: 2, credit: 3, split: true },
+    { date: 0, payee: 1, debit: 2, credit: 3, balance: 4, split: true },
   );
 });
 

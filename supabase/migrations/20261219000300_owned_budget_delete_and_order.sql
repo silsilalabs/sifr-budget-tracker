@@ -64,4 +64,7 @@ revoke execute on function public.qadr_delete_owned_budget(uuid, uuid),
 grant execute on function public.qadr_delete_owned_budget(uuid, uuid),
   public.qadr_order_owned_budgets(uuid, uuid[], double precision[]) to authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261219000300', 'owned_budget_delete_and_order') on conflict (version) do nothing;
+
 commit;

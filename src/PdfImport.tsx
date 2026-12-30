@@ -30,6 +30,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { Button, TextField, Checkbox, FileInput } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { StatementBalanceCheck } from "./StatementBalanceCheck";
 
 type Edit = Partial<
   Pick<ImportTransaction, "date" | "payee" | "category_id" | "type">
@@ -231,7 +232,7 @@ export function PdfImport({
     }
   }
 
-  async function submit() {
+  const importPlan = useMemo(() => {
     const creates = selected.filter(
       (r) => appliedByIndex.get(r.index)?.kind !== "pair",
     );
@@ -241,13 +242,23 @@ export function PdfImport({
         ? [pairedTransfer(m.counterpart, account)]
         : [];
     });
+    return { creates, paired, rows: creates.map((r) => r.transaction!) };
+  }, [selected, appliedByIndex, account]);
+  const latestDate = useMemo(
+    () => selected.reduce((max, r) => (r.date > max ? r.date : max), ""),
+    [selected],
+  );
+  const [adjustment, setAdjustment] = useState<ImportTransaction | null>(null);
+
+  async function submit() {
+    const { creates, paired } = importPlan;
     setBusy(true);
-    setTotal(creates.length);
+    setTotal(creates.length + (adjustment ? 1 : 0));
     setProgress(0);
     setError("");
     try {
       await onImport(
-        creates.map((r) => r.transaction!),
+        [...creates.map((r) => r.transaction!), ...(adjustment ? [adjustment] : [])],
         (n) => {
           setProgress(n);
           setExcluded(
@@ -639,6 +650,18 @@ export function PdfImport({
               </p>
             )}
           </>
+        )}
+        {parsed && selected.length > 0 && (
+          <StatementBalanceCheck
+            ledger={ledger}
+            accountId={account}
+            creates={importPlan.rows}
+            paired={importPlan.paired}
+            detected={parsed.closing}
+            latestDate={latestDate}
+            disabled={busy}
+            onAdjustmentChange={setAdjustment}
+          />
         )}
       </div>
       <div className="modal-actions">

@@ -8,4 +8,7 @@ begin;
 alter table public.qadr_accounts
   add column if not exists is_loan boolean not null default false;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261211000300', 'account_loan_classification') on conflict (version) do nothing;
+
 commit;

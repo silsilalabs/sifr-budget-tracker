@@ -6,6 +6,7 @@ import {
   Pencil,
   Plus,
   ReceiptText,
+  Scale,
   Trash2,
 } from "lucide-react";
 import { AccountActionSheet } from "../AccountActionSheet";
@@ -52,6 +53,7 @@ export function MobileAccounts({
   onDeleteAccount,
   onViewTransactions,
   onOpenSmsAutoCapture,
+  onMatchBalance,
 }: {
   ledger: Ledger;
   monthly: Transaction[];
@@ -63,6 +65,8 @@ export function MobileAccounts({
   onDeleteAccount: (acc: Account) => void;
   onViewTransactions: (accountId: string) => void;
   onOpenSmsAutoCapture: (accountId?: string) => void;
+  /** "My bank says X": check the balance and fix the difference. */
+  onMatchBalance?: (acc: Account) => void;
 }) {
   const [selectedAcc, setSelectedAcc] = useState<Account | null>(null);
   const todayIso = today();
@@ -343,6 +347,21 @@ export function MobileAccounts({
                   <MessageSquareText size={16} /> {uiText("SMS Auto-Capture & Backfill")}
                 </span>
               </button>
+              {onMatchBalance && (
+                <button
+                  type="button"
+                  className="m-pref-row"
+                  onClick={() => {
+                    const acc = selectedAcc;
+                    setSelectedAcc(null);
+                    onMatchBalance(acc);
+                  }}
+                >
+                  <span className="m-pref-left">
+                    <Scale size={16} /> {uiText("Match balance to bank")}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 className="m-pref-row"

@@ -4,7 +4,7 @@ import { ImportProgress } from "./ImportProgress";
 import { confirmDialog } from "./dialogStore";
 import type { Category } from "./domain";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { validateTransaction, type Ledger } from "./domain";
+import { accountCurrency, validateTransaction, type Ledger } from "./domain";
 import {
   duplicateTracker,
   guessCsvColumns,
@@ -47,6 +47,8 @@ import { findEstimatedStatementMatches } from "./multiCurrency";
 import { HelpContextButton } from "./help/ContextualHelp";
 import { Button, TextField, Checkbox, FileInput } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { StatementBalanceCheck } from "./StatementBalanceCheck";
+import { csvClosing } from "./reconcile";
 
 export function CsvImport({
   ledger,
@@ -110,6 +112,7 @@ export function CsvImport({
     debit: -1,
     credit: -1,
     currency: -1,
+    balance: -1,
     split: false,
     flip: false,
     decimal: ".",
@@ -590,7 +593,8 @@ export function CsvImport({
       | "amount"
       | "debit"
       | "credit"
-      | "currency",
+      | "currency"
+      | "balance",
     label: string,
   ) {
     return (
@@ -651,6 +655,7 @@ export function CsvImport({
                 debit: -1,
                 credit: -1,
                 currency: -1,
+                balance: -1,
                 split: false,
                 ...guess,
               }
@@ -671,7 +676,7 @@ export function CsvImport({
     [selected, ledger],
   );
 
-  async function submit() {
+  const importPlan = useMemo(() => {
     const fxMatchByRow = new Map(
       statementFxMatches.map((m) => [m.rowIndex, m]),
     );
@@ -695,13 +700,40 @@ export function CsvImport({
         fx_status: "exact",
       })),
     ];
+    return { creates, paired };
+  }, [selected, statementFxMatches, appliedByIndex, options.account]);
+  const closing = useMemo(
+    () =>
+      csvClosing(
+        data,
+        options,
+        accountCurrency(ledger.accounts.find((a) => a.id === options.account)),
+      ),
+    [data, options, ledger.accounts],
+  );
+  const latestDate = useMemo(
+    () =>
+      selected.reduce(
+        (max, r) => (r.transaction && r.transaction.date > max ? r.transaction.date : max),
+        "",
+      ),
+    [selected],
+  );
+  const [adjustment, setAdjustment] = useState<ImportTransaction | null>(null);
+  const planRows = useMemo(
+    () => importPlan.creates.map((r) => r.transaction!),
+    [importPlan],
+  );
+
+  async function submit() {
+    const { creates, paired } = importPlan;
     setBusy(true);
-    setTotal(creates.length);
+    setTotal(creates.length + (adjustment ? 1 : 0));
     setProgress(0);
     setError("");
     try {
       await onImport(
-        creates.map((r) => r.transaction!),
+        [...creates.map((r) => r.transaction!), ...(adjustment ? [adjustment] : [])],
         (n) => {
           setProgress(n);
           setExcluded(
@@ -917,6 +949,7 @@ export function CsvImport({
                 mapping("amount", "Amount *")
               )}
               {mapping("currency", "Currency (optional)")}
+              {mapping("balance", "Running balance (optional)")}
               {mapping("payee", "Payee / description")}
               {mapping("notes", "Notes")}
               {mapping("category", "Category")}
@@ -1003,6 +1036,18 @@ export function CsvImport({
           }
           onChangeTransfers={(next) => change("transfers", next)}
         />
+        {!done && !parseError && selected.length > 0 && (
+          <StatementBalanceCheck
+            ledger={ledger}
+            accountId={options.account}
+            creates={planRows}
+            paired={importPlan.paired}
+            detected={closing}
+            latestDate={latestDate}
+            disabled={busy}
+            onAdjustmentChange={setAdjustment}
+          />
+        )}
         {done && (
           <p role="status">
             {uiText("Imported")} {progress}{" "}
