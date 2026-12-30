@@ -95,3 +95,27 @@ test("a balance column is guessed and kept in presets", () => {
   assert.equal(preset.columns.balance?.name, "Running Balance");
   assert.equal(resolvePreset(preset, headers.join(",") + "\n").options.balance, 3);
 });
+
+test("a day before the typed balance can't take an adjustment", () => {
+  // Typed balance: 100 at the end of 31 May (stored as opening 1 June).
+  const before = checkBalance(account(), [], 85_00, "2026-05-15");
+  assert.equal(before.beforeAnchor, true);
+  assert.equal(balanceAdjustment(account(), before), null);
+  const onAnchorDay = checkBalance(account(), [], 85_00, "2026-06-01");
+  assert.equal(onAnchorDay.beforeAnchor, false);
+  const adj = balanceAdjustment(account(), onAnchorDay)!;
+  const after = [{ ...adj, id: "adj" } as Transaction];
+  assert.equal(checkBalance(account(), after, 85_00, "2026-06-01").difference, 0);
+  // No typed balance: any day works.
+  const plain = account({ opening_balance: 0, opening_date: "1970-01-01" });
+  assert.equal(checkBalance(plain, [], 5_00, "2020-01-01").beforeAnchor, false);
+});
+
+test("a file with every row on one day gives no closing balance", () => {
+  const rows = [
+    { date: "2026-06-03", balance: 80 },
+    { date: "2026-06-03", balance: 90 },
+  ];
+  assert.equal(closingFromRows(rows), null);
+  assert.deepEqual(closingFromRows([rows[0]]), { date: "2026-06-03", balance: 80 });
+});

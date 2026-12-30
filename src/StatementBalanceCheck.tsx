@@ -127,7 +127,13 @@ export function StatementBalanceCheck({
           {money(check.bankBalance, currency)}.
         </Alert>
       )}
-      {check && check.difference !== 0 && (
+      {check && check.difference !== 0 && check.beforeAnchor && (
+        <Alert tone="warning" title={`${uiText("Off by")} ${signed(check.difference)}`}>
+          {uiText("That day is before the balance you set for this account, so an adjustment there can't change it. Pick")}{" "}
+          {formatDate(account.opening_date)} {uiText("or later, or edit the account's balance instead.")}
+        </Alert>
+      )}
+      {check && check.difference !== 0 && !check.beforeAnchor && (
         <Alert tone="warning" title={`${uiText("Off by")} ${signed(check.difference)}`}>
           <p className="statement-check-detail">
             {uiText("After this import the account will show")}{" "}

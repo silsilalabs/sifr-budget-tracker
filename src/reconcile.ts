@@ -7,11 +7,26 @@
  * on that day, so later balances move with it and nothing older is rewritten.
  */
 import { csvAmount, csvDate, type CsvOptions, type ImportTransaction } from "./csv.ts";
-import { accountCurrency, type Account, type Transaction } from "./domain.ts";
+import {
+  accountCurrency,
+  hasBalanceAnchor,
+  type Account,
+  type Transaction,
+} from "./domain.ts";
 import { accountBalanceAsOf } from "./netWorth.ts";
 
 /** The payee every adjustment gets, so they are easy to find in Activity. */
 export const BALANCE_ADJUSTMENT_PAYEE = "Balance adjustment";
+
+/**
+ * The first day an adjustment can be dated. Before the balance the person
+ * typed for the account, that balance decides: a transaction there only moves
+ * older history, never the balance on or after it. Null when there is no
+ * typed balance (the account is just the sum of its transactions).
+ */
+export function earliestAdjustmentDate(account: Account): string | null {
+  return hasBalanceAnchor(account) ? account.opening_date : null;
+}
 
 export interface BalanceCheck {
   /** What the app shows at the end of `date`, in the account's minor units. */
@@ -21,6 +36,8 @@ export interface BalanceCheck {
   /** bankBalance - appBalance: positive means the app is missing money in. */
   difference: number;
   date: string;
+  /** The day is before the account's typed balance, so an adjustment can't fix it. */
+  beforeAnchor: boolean;
 }
 
 export function checkBalance(
@@ -30,7 +47,14 @@ export function checkBalance(
   date: string,
 ): BalanceCheck {
   const appBalance = accountBalanceAsOf(account, transactions, date);
-  return { appBalance, bankBalance, difference: bankBalance - appBalance, date };
+  const earliest = earliestAdjustmentDate(account);
+  return {
+    appBalance,
+    bankBalance,
+    difference: bankBalance - appBalance,
+    date,
+    beforeAnchor: earliest !== null && date < earliest,
+  };
 }
 
 /**
@@ -43,7 +67,7 @@ export function balanceAdjustment(
   check: BalanceCheck,
   note = "",
 ): ImportTransaction | null {
-  if (!check.difference) return null;
+  if (!check.difference || check.beforeAnchor) return null;
   const currency = accountCurrency(account);
   const amount = Math.abs(check.difference);
   return {
@@ -91,7 +115,9 @@ export interface StatementClosing {
 /**
  * The newest running balance in a bank file, if it has one. Files list rows
  * oldest first or newest first; the row with the latest date wins, and among
- * rows on that day the one at the end of the file's own order.
+ * rows on that day the one at the end of the file's own order. When every
+ * row is on one day the order can't be told, so there is no answer then
+ * (unless there is only one row) and the person types the balance.
  */
 export function closingFromRows(
   rows: readonly { date: string; balance: number | null }[],
@@ -102,6 +128,7 @@ export function closingFromRows(
   if (!withBalance.length) return null;
   const first = withBalance[0].date;
   const last = withBalance[withBalance.length - 1].date;
+  if (first === last && withBalance.length > 1) return null;
   const newestFirst = first > last;
   const latest = withBalance.reduce((max, r) => (r.date > max ? r.date : max), first);
   const sameDay = withBalance.filter((r) => r.date === latest);

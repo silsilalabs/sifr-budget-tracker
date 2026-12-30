@@ -2230,4 +2230,6 @@ export const ARABIC_UI: Record<string, string> = {
   "but your statement says": "لكن كشفك يُظهر",
   "for this account now.": "لهذا الحساب الآن.",
   "Running balance (optional)": "الرصيد الجاري (اختياري)",
+  "That day is before the balance you set for this account, so an adjustment there can't change it. Pick": "هذا اليوم يسبق الرصيد الذي حددته لهذا الحساب، لذا لا يمكن للتسوية فيه تغييره. اختر",
+  "or later, or edit the account's balance instead.": "أو ما بعده، أو عدّل رصيد الحساب بدلًا من ذلك.",
 };

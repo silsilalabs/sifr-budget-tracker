@@ -15,7 +15,7 @@ import {
   type Transaction,
 } from "./domain";
 import { translateText as uiText } from "./i18n";
-import { balanceAdjustment, checkBalance } from "./reconcile";
+import { balanceAdjustment, checkBalance, earliestAdjustmentDate } from "./reconcile";
 import { isBackdropClick } from "./ui/backdropClick";
 
 /**
@@ -58,6 +58,8 @@ export function ReconcileBalanceDialog({
     parsed && "value" in parsed && validDate
       ? checkBalance(account, transactions, parsed.value, date)
       : null;
+  const earliest = earliestAdjustmentDate(account);
+  const blocked = !!check && check.difference !== 0 && check.beforeAnchor;
   const signed = (v: number) => `${v > 0 ? "+" : ""}${money(v, currency)}`;
   const shownNow = balance(account, transactions as Transaction[]);
 
@@ -134,6 +136,7 @@ export function ReconcileBalanceDialog({
             label={uiText("At the end of")}
             type="date"
             value={date}
+            min={earliest ?? undefined}
             max={today()}
             disabled={busy}
             onChange={(e) => setDate(e.target.value)}
@@ -153,7 +156,13 @@ export function ReconcileBalanceDialog({
             {formatDate(check.date)}.
           </Alert>
         )}
-        {check && check.difference !== 0 && (
+        {blocked && earliest && (
+          <Alert tone="danger" title={`${uiText("Off by")} ${signed(check.difference)}`}>
+            {uiText("That day is before the balance you set for this account, so an adjustment there can't change it. Pick")}{" "}
+            {formatDate(earliest)} {uiText("or later, or edit the account's balance instead.")}
+          </Alert>
+        )}
+        {check && check.difference !== 0 && !blocked && (
           <Alert
             tone="warning"
             title={`${uiText("Off by")} ${signed(check.difference)}`}
@@ -166,7 +175,7 @@ export function ReconcileBalanceDialog({
             {uiText("Adding an adjustment records the difference as one uncategorized transaction named “Balance adjustment”.")}
           </Alert>
         )}
-        {onViewTransactions && check && check.difference !== 0 && (
+        {onViewTransactions && check && check.difference !== 0 && !blocked && (
           <p className="form-hint">
             <Button
               type="button"
@@ -196,7 +205,7 @@ export function ReconcileBalanceDialog({
             variant="primary"
             trailingIcon={Check}
             loading={busy}
-            disabled={busy || !check}
+            disabled={busy || !check || blocked}
           >
             {check && check.difference !== 0
               ? `${uiText("Add adjustment of")} ${signed(check.difference)}`
