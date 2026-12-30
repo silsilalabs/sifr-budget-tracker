@@ -72,6 +72,7 @@ import type { ReportTransactionDrillThrough } from "./reportsDrillThrough";
 import { useDensity } from "./density";
 import { MfaRequiredError } from "./backend";
 import type { PendingMfaChallenge } from "./Auth";
+const ReconcileBalanceDialog = lazyComponent(() => import("./ReconcileBalance").then((m) => m.ReconcileBalanceDialog));
 const Auth = lazyComponent(() => import("./Auth").then((m) => m.Auth));
 import { isPublicWebEntry, WebLanding } from "./WebLanding";
 import {
@@ -387,6 +388,7 @@ function App() {
     [modal, setModal] = useState<Modal>(null),
     [importOpen, setImportOpen] = useState(false),
     [deleteOpen, setDeleteOpen] = useState(false),
+    [reconcileAccount, setReconcileAccount] = useState<Account | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [loadedWorkspaceOwner, setLoadedWorkspaceOwner] = useState<string | null>(null),
@@ -4701,6 +4703,21 @@ function App() {
           }}
         />
       )}
+      {reconcileAccount && (
+        <ReconcileBalanceDialog
+          account={reconcileAccount}
+          transactions={ledger.transactions}
+          onClose={() => setReconcileAccount(null)}
+          onSave={async (adjustment) => {
+            await save("transactions", { ...adjustment });
+          }}
+          onViewTransactions={(accountId) => {
+            setPage("Transactions");
+            setAccountFilter(accountId);
+            setAttributionFilter("all");
+          }}
+        />
+      )}
       <AppModals
         accountHomes={accountHomes}
         scope={scope}
@@ -5054,6 +5071,7 @@ function App() {
                 onAddAccount={() => setModal({ kind: "account" })}
                 onAddScopedAccount={canAddScopedAccount ? openScopedAccount : undefined}
                 onEditAccount={(acc) => setModal({ kind: "account", item: acc })}
+                onMatchBalance={setReconcileAccount}
                 onDeleteAccount={setAccountToDelete}
                 onAddBudget={householdScope ? undefined : (categoryId) =>
                   setBudgetModal({
@@ -5407,6 +5425,7 @@ function App() {
                 else setModal(modal);
               }}
               onDeleteAccount={setAccountToDelete}
+              onMatchBalance={setReconcileAccount}
               smsLinks={smsLinks}
               onOpenSmsAutoCapture={(accountId) => {
                 setSmsAutoCaptureAccountId(accountId ?? undefined);

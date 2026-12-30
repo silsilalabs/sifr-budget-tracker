@@ -92,4 +92,7 @@ begin
 end;
 $$;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261231000100', 'rules_household_categories') on conflict (version) do nothing;
+
 commit;

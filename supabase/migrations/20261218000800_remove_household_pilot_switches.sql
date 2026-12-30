@@ -39,4 +39,7 @@ drop function if exists public.qadr_auto_enroll_household_workspace();
 drop table if exists public.qadr_owned_household_allowlist;
 drop table if exists public.qadr_owned_category_rollout;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261218000800', 'remove_household_pilot_switches') on conflict (version) do nothing;
+
 commit;

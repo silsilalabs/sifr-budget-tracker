@@ -70,4 +70,7 @@ create trigger qadr_households_auto_enroll_workspace
   for each row
   execute function public.qadr_auto_enroll_household_workspace();
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261214000000', 'auto_enroll_household_workspaces') on conflict (version) do nothing;
+
 commit;

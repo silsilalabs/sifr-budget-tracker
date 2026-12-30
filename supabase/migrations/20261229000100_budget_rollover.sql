@@ -9,6 +9,9 @@ begin;
 alter table public.qadr_budgets
   add column if not exists rollover boolean not null default false;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261229000100', 'budget_rollover') on conflict (version) do nothing;
+
 commit;
 
 -- Ask the API to see the new column straight away.

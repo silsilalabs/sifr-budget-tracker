@@ -10,6 +10,7 @@ import {
   MessageSquareText,
   Pencil,
   Plus,
+  Scale,
   Trash2,
   Wallet,
 } from "lucide-react";
@@ -77,6 +78,7 @@ export function AccountsPage({
   onOpenModal,
   onDeleteAccount,
   onOpenSmsAutoCapture,
+  onMatchBalance,
 }: {
   ledger: Ledger;
   visibleAccounts?: Account[];
@@ -93,6 +95,8 @@ export function AccountsPage({
   onOpenModal: (modal: EditorModalState) => void;
   onDeleteAccount: (account: Account) => void;
   onOpenSmsAutoCapture?: (accountId?: string) => void;
+  /** "My bank says X": check the balance and fix the difference. */
+  onMatchBalance?: (account: Account) => void;
 }) {
   const [debtToolsOpen, setDebtToolsOpen] = useState(false);
   const [actionAccount, setActionAccount] = useState<Account | null>(null);
@@ -108,6 +112,15 @@ export function AccountsPage({
             icon: List,
             onSelect: () => onSelectAccount(a.id),
           },
+          ...(onMatchBalance
+            ? [
+                {
+                  label: "Match balance to bank",
+                  icon: Scale,
+                  onSelect: () => onMatchBalance(a),
+                },
+              ]
+            : []),
         ],
       }),
     ),
@@ -292,6 +305,16 @@ export function AccountsPage({
                       onClick={() => onOpenSmsAutoCapture(a.id)}
                     />
                   )}
+                  {onMatchBalance && (
+                    <IconButton
+                      icon={Scale}
+                      variant="ghost"
+                      size="sm"
+                      title={uiText("Match balance to bank")}
+                      label={`${uiText("Match balance to bank")} · ${a.name}`}
+                      onClick={() => onMatchBalance(a)}
+                    />
+                  )}
                   <IconButton
                     icon={Pencil}
                     variant="ghost"
@@ -368,6 +391,16 @@ export function AccountsPage({
                         }
                         label={`Link SMS for ${a.name}`}
                         onClick={() => onOpenSmsAutoCapture(a.id)}
+                      />
+                    )}
+                    {onMatchBalance && (
+                      <IconButton
+                        icon={Scale}
+                        variant="ghost"
+                        size="sm"
+                        title={uiText("Match balance to bank")}
+                        label={`${uiText("Match balance to bank")} · ${a.name}`}
+                        onClick={() => onMatchBalance(a)}
                       />
                     )}
                     <IconButton
@@ -589,6 +622,7 @@ export function AccountsPage({
           <div className="m-list-card" onClick={(event) => { if ((event.target as HTMLElement).closest("button")) setActionAccount(null); }}>
             <button className="m-pref-row" onClick={() => onSelectAccount(actionAccount.id)}>{uiText("View transactions")}</button>
             {onOpenSmsAutoCapture && <button className="m-pref-row" onClick={() => onOpenSmsAutoCapture(actionAccount.id)}>{uiText("SMS Auto-Capture & Backfill")}</button>}
+            {onMatchBalance && <button className="m-pref-row" onClick={() => onMatchBalance(actionAccount)}>{uiText("Match balance to bank")}</button>}
             <button className="m-pref-row" onClick={() => onOpenModal({ kind: "account", item: actionAccount })}>{uiText("Edit Account")}</button>
             <button className="m-pref-row is-danger" disabled={busy} onClick={() => onDeleteAccount(actionAccount)}>{uiText("Delete Account")}</button>
           </div>

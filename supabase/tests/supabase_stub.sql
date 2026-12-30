@@ -16,3 +16,6 @@ alter table storage.objects enable row level security;
 grant usage on schema auth, storage, extensions, public to anon, authenticated, service_role;
 grant execute on function auth.uid() to authenticated, anon;
 create publication supabase_realtime;
+-- Supabase's migration list; every migration file records itself here.
+create schema supabase_migrations;
+create table supabase_migrations.schema_migrations (version text primary key, statements text[], name text);

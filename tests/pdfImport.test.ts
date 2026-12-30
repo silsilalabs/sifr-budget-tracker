@@ -281,3 +281,27 @@ test("parsePdfStatement integrates with markPdfDuplicates and findTransferMatche
   const rechecked = markPdfDuplicates(result.rows, ledger);
   assert.equal(rechecked[1].duplicate, true);
 });
+
+test("parsePdfStatement reads the closing balance from the newest running balance", () => {
+  const ledger = makeLedger();
+  const page1 = linesFromStrings([
+    "Emirates NBD Bank PJSC",
+    "Date Value Date Description Debit Credit Balance",
+    "10/03/2026 10/03/2026 POS PURCHASE CARREFOUR HYPERMARKET 245.50 0.00 10,000.00",
+    "12/03/2026 12/03/2026 SALARY TRANSFER ACME LLC 0.00 15,000.00 24,590.00",
+  ]);
+  const result = parsePdfStatement([page1], { account: "acc_enbd" }, ledger);
+  assert.deepEqual(result.closing, { date: "2026-03-12", balance: 2459000 });
+});
+
+test("parsePdfStatement prefers a printed closing balance line", () => {
+  const ledger = makeLedger();
+  const page1 = linesFromStrings([
+    "Emirates NBD Bank PJSC",
+    "Date Value Date Description Debit Credit Balance",
+    "10/03/2026 10/03/2026 POS PURCHASE CARREFOUR HYPERMARKET 245.50 0.00 10,000.00",
+    "Closing Balance 1,234.00 DR",
+  ]);
+  const result = parsePdfStatement([page1], { account: "acc_enbd" }, ledger);
+  assert.deepEqual(result.closing, { date: "2026-03-10", balance: -123400 });
+});

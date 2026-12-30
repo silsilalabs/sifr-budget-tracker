@@ -171,4 +171,7 @@ revoke execute on function public.qadr_list_owned_budgets(uuid),
 grant execute on function public.qadr_list_owned_budgets(uuid),
   public.qadr_save_owned_budget(uuid, uuid, bigint, text, text, uuid) to authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261212000600', 'household_owned_budget_storage') on conflict (version) do nothing;
+
 commit;

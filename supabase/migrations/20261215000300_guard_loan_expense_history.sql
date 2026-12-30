@@ -105,4 +105,7 @@ for each row execute function qadr_recurring_integrity.guard_loan_expense_histor
 
 revoke execute on function qadr_recurring_integrity.guard_loan_expense_history() from public, anon, authenticated, service_role;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261215000300', 'guard_loan_expense_history') on conflict (version) do nothing;
+
 commit;
