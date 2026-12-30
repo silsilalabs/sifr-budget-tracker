@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="payday_widget_label">حتى الراتب</string>
+    <string name="payday_widget_description">مبلغك اليومي حتى الراتب</string>
+</resources>

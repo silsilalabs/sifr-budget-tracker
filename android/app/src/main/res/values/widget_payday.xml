@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widget: "Until payday" daily amount. Kept apart from the files `npm run brand` writes. -->
+<resources>
+    <string name="payday_widget_label">Until payday</string>
+    <string name="payday_widget_description">Your daily amount until payday</string>
+    <color name="payday_widget_background">#FFFFFF</color>
+    <color name="payday_widget_title">#54245F</color>
+    <color name="payday_widget_figure">#1F1424</color>
+    <color name="payday_widget_short">#B3261E</color>
+    <color name="payday_widget_muted">#6B5E70</color>
+</resources>
