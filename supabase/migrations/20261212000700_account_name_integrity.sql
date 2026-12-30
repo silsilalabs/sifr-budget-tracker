@@ -110,4 +110,7 @@ for each row execute function qadr_account_integrity.update_claim();
 drop trigger if exists qadr_account_name_truncate on public.qadr_accounts;
 create trigger qadr_account_name_truncate after truncate on public.qadr_accounts
 for each statement execute function qadr_account_integrity.update_claim();
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261212000700', 'account_name_integrity') on conflict (version) do nothing;
+
 commit;

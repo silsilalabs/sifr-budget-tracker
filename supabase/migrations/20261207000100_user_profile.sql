@@ -42,4 +42,7 @@ begin
   end if;
 end $$;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261207000100', 'user_profile') on conflict (version) do nothing;
+
 commit;

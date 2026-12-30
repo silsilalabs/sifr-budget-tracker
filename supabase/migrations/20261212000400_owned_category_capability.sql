@@ -138,4 +138,7 @@ grant execute on function public.qadr_owned_category_capability(uuid),
   public.qadr_save_owned_category(uuid, text, uuid),
   public.qadr_can_roundtrip_portable_backup() to authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261212000400', 'owned_category_capability') on conflict (version) do nothing;
+
 commit;

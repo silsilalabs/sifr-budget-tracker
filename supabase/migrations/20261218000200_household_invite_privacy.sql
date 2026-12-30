@@ -20,4 +20,7 @@ create policy "hm_select" on public.qadr_household_members for select to authent
     or public.qadr_is_household_owner(household_id)
   );
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261218000200', 'household_invite_privacy') on conflict (version) do nothing;
+
 commit;

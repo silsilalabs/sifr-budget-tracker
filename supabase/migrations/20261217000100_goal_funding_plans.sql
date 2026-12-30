@@ -45,4 +45,7 @@ revoke execute on function public.qadr_goal_funding_guard() from public, anon, a
 revoke all on table public.qadr_goals from anon;
 revoke truncate, trigger, references on table public.qadr_goals from authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261217000100', 'goal_funding_plans') on conflict (version) do nothing;
+
 commit;

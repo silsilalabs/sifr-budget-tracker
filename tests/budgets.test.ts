@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import { DatabaseSync } from "node:sqlite";
 import {
   budgetForMonth,
+  budgetPace,
   budgetReport,
   budgetStatus,
   isMonth,
@@ -528,4 +529,60 @@ test("budgets migration enforces ownership rules, fils, valid months and no over
   } finally {
     db.close();
   }
+});
+
+test("budget pace compares spending so far with an even spread of the limit", () => {
+  // 30-day month, day 15: an even pace has used half the limit by the end of today.
+  const steady = budgetPace({ budget: 300000, actual: 150000 }, "2026-11", "2026-11-15")!;
+  assert.equal(steady.day, 15);
+  assert.equal(steady.daysInMonth, 30);
+  assert.equal(steady.daysLeft, 16);
+  assert.equal(steady.expected, 150000);
+  assert.equal(steady.expectedRatio, 0.5);
+  assert.equal(steady.state, "steady");
+  assert.equal(steady.perDay, Math.floor(150000 / 16));
+
+  const fast = budgetPace({ budget: 300000, actual: 200000 }, "2026-11", "2026-11-15")!;
+  assert.equal(fast.state, "fast");
+  assert.equal(fast.delta, 50000);
+
+  const slow = budgetPace({ budget: 300000, actual: 60000 }, "2026-11", "2026-11-15")!;
+  assert.equal(slow.state, "slow");
+  assert.equal(slow.delta, -90000);
+
+  // Within 5% of the limit still counts as on pace.
+  assert.equal(budgetPace({ budget: 300000, actual: 164000 }, "2026-11", "2026-11-15")!.state, "steady");
+
+  // Nothing left means no daily amount.
+  assert.equal(budgetPace({ budget: 300000, actual: 310000 }, "2026-11", "2026-11-15")!.perDay, 0);
+  // Last day: everything left is for today.
+  const last = budgetPace({ budget: 310000, actual: 300000 }, "2026-12", "2026-12-31")!;
+  assert.equal(last.daysLeft, 1);
+  assert.equal(last.perDay, 10000);
+  // February in a leap year.
+  assert.equal(budgetPace({ budget: 29000, actual: 0 }, "2028-02", "2028-02-29")!.daysInMonth, 29);
+
+  // Only the month under way has a pace, and only with a positive limit.
+  assert.equal(budgetPace({ budget: 300000, actual: 0 }, "2026-10", "2026-11-15"), null);
+  assert.equal(budgetPace({ budget: 300000, actual: 0 }, "2026-12", "2026-11-15"), null);
+  assert.equal(budgetPace({ budget: 0, actual: 0 }, "2026-11", "2026-11-15"), null);
+  assert.equal(budgetPace({ budget: -5000, actual: 0 }, "2026-11", "2026-11-15"), null);
+});
+
+test("budget pace counts money carried over by rollover", () => {
+  const budgets: Budget[] = [
+    { id: "r1", category_id: "food", amount: 100000, start_month: "2026-01", end_month: null, rollover: true },
+  ];
+  const l = ledger(budgets, [
+    tx("t1", "expense", 40000, "food", "2026-01-10"), // 60,000 carried into February
+    tx("t2", "expense", 80000, "food", "2026-02-10"),
+  ]);
+  const feb = budgetReport(l, "2026-02", "2026-02").rows.find((r) => r.category.id === "food")!;
+  assert.equal(feb.budget, 160000);
+  // Day 14 of 28: half of 160,000 is 80,000, so 80,000 spent is on pace.
+  const pace = budgetPace(feb, "2026-02", "2026-02-14")!;
+  assert.equal(pace.expected, 80000);
+  assert.equal(pace.state, "steady");
+  // Without the carry, the same spending would be well ahead of pace.
+  assert.equal(budgetPace({ budget: 100000, actual: 80000 }, "2026-02", "2026-02-14")!.state, "fast");
 });

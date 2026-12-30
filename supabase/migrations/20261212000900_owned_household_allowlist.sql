@@ -243,4 +243,7 @@ comment on function public.qadr_list_owned_categories(uuid) is
 comment on function public.qadr_list_owned_budgets(uuid) is
   'Active membership only; retained owned rows stay readable after deactivation.';
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261212000900', 'owned_household_allowlist') on conflict (version) do nothing;
+
 commit;

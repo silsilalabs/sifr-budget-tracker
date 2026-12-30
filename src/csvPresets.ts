@@ -19,7 +19,8 @@ type PresetColumnKey =
   | "amount"
   | "debit"
   | "credit"
-  | "currency";
+  | "currency"
+  | "balance";
 
 const PRESET_COLUMN_KEYS: readonly PresetColumnKey[] = [
   "date",
@@ -30,9 +31,10 @@ const PRESET_COLUMN_KEYS: readonly PresetColumnKey[] = [
   "debit",
   "credit",
   "currency",
+  "balance",
 ];
 
-const OPTIONAL_COLUMN_KEYS = new Set<PresetColumnKey>(["currency"]);
+const OPTIONAL_COLUMN_KEYS = new Set<PresetColumnKey>(["currency", "balance"]);
 
 const COLUMN_LABELS: Record<PresetColumnKey, string> = {
   date: "Date",
@@ -43,6 +45,7 @@ const COLUMN_LABELS: Record<PresetColumnKey, string> = {
   debit: "Debit / money out",
   credit: "Credit / money in",
   currency: "Currency",
+  balance: "Balance",
 };
 
 interface PresetColumn {
@@ -50,8 +53,9 @@ interface PresetColumn {
   name: string;
 }
 
-type PresetColumns = Record<Exclude<PresetColumnKey, "currency">, PresetColumn | null> & {
+type PresetColumns = Record<Exclude<PresetColumnKey, "currency" | "balance">, PresetColumn | null> & {
   currency?: PresetColumn | null;
+  balance?: PresetColumn | null;
 };
 
 export interface CsvPreset {
@@ -248,6 +252,7 @@ export function buildPreset(input: {
     | "debit"
     | "credit"
     | "currency"
+    | "balance"
     | "split"
     | "flip"
     | "decimal"
@@ -367,8 +372,8 @@ export function deletePreset(
 
 function relevantKeysForMode(split: boolean): PresetColumnKey[] {
   return split
-    ? ["date", "debit", "credit", "currency", "payee", "notes", "category"]
-    : ["date", "amount", "currency", "payee", "notes", "category"];
+    ? ["date", "debit", "credit", "currency", "balance", "payee", "notes", "category"]
+    : ["date", "amount", "currency", "balance", "payee", "notes", "category"];
 }
 
 export function resolvePreset(

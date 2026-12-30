@@ -121,3 +121,6 @@ create trigger qadr_linked_transfer_edit_guard before update on public.qadr_tran
 
 revoke execute on function public.qadr_recurring_transfer_guard() from public, anon, authenticated;
 revoke execute on function public.qadr_linked_transfer_edit_guard() from public, anon, authenticated;
+
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261211000100', 'recurring_transfer_schedules') on conflict (version) do nothing;

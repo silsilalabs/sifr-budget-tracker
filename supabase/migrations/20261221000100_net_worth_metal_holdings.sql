@@ -96,4 +96,7 @@ grant select, insert, update, delete on public.qadr_net_worth_metal_holdings to 
 grant select, insert, update, delete on public.qadr_net_worth_metal_holdings to service_role;
 revoke execute on function public.qadr_net_worth_metal_holding_guard() from public, anon, authenticated;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261221000100', 'net_worth_metal_holdings') on conflict (version) do nothing;
+
 commit;

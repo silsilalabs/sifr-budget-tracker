@@ -103,4 +103,7 @@ drop trigger if exists qadr_prune_tombstones on public.qadr_sync_tombstones;
 create trigger qadr_prune_tombstones after insert on public.qadr_sync_tombstones
   for each statement execute function public.qadr_prune_tombstones();
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20261228000100', 'offline_sync') on conflict (version) do nothing;
+
 commit;
