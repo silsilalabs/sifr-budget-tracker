@@ -128,6 +128,9 @@ grant execute on function public.qadr_alerts_users() to service_role;
 grant execute on function public.qadr_alerts_snapshot(uuid, date) to service_role;
 grant execute on function public.qadr_alerts_secret_matches(text) to service_role;
 
+-- Record this change in the database's migration list (docs/database-changes.md).
+insert into supabase_migrations.schema_migrations (version, name) values ('20270101000200', 'scheduled_alerts') on conflict (version) do nothing;
+
 commit;
 
 notify pgrst, 'reload schema';
