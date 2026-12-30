@@ -789,13 +789,23 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
         chErr ?? { message: "Could not start authenticator verification." },
       );
     }
-    return this.verifyMfaTotp(factorId, challenge.id, code);
+    // Only the phone being added counts here: a code from another phone mustn't verify it.
+    return this.verifyTotp(factorId, challenge.id, code, false);
   }
 
   async verifyMfaTotp(
     factorId: string,
     challengeId: string,
     code: string,
+  ): Promise<Session> {
+    return this.verifyTotp(factorId, challengeId, code, true);
+  }
+
+  private async verifyTotp(
+    factorId: string,
+    challengeId: string,
+    code: string,
+    tryOtherPhones: boolean,
   ): Promise<Session> {
     const trimmed = code.trim();
     let { error } = await this.client.auth.mfa.verify({
@@ -804,7 +814,7 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
       code: trimmed,
     });
     // With more than one phone set up, the code may be from another authenticator.
-    if (error && isWrongCodeError(error)) {
+    if (error && tryOtherPhones && isWrongCodeError(error)) {
       const { data: listed } = await this.client.auth.mfa.listFactors();
       const others = (listed?.totp ?? []).filter(
         (f) => f.status === "verified" && f.id !== factorId,

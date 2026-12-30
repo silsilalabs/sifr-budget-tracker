@@ -64,8 +64,9 @@ export function SecuritySettings({
   const mfaOn = Boolean(session.user.mfaEnabled);
   const canRecover = isTotpMfa && Boolean(backend?.createMfaRecoveryCodes);
 
-  const refreshTwoFactor = useCallback(async () => {
-    if (!backend || !isTotpMfa || !mfaOn) {
+  // `enabled` overrides the session's flag right after a step that just changed it.
+  const refreshTwoFactor = useCallback(async (enabled: boolean = mfaOn) => {
+    if (!backend || !isTotpMfa || !enabled) {
       setFactors([]);
       setRecovery(null);
       return;
@@ -202,7 +203,7 @@ export function SecuritySettings({
           }
         }
       }
-      await refreshTwoFactor();
+      await refreshTwoFactor(true);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -257,7 +258,7 @@ export function SecuritySettings({
       await backend.removeTotpFactor(factor.id);
       if (last) setFreshCodes(null);
       setNotice(uiText("Phone removed."));
-      await refreshTwoFactor();
+      await refreshTwoFactor(!last);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
