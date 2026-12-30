@@ -873,6 +873,17 @@ body.is-apk-mode dialog.modal .modal-actions {
   transition: width 0.25s ease;
 }
 
+/* Where spending would be today if the budget were spread evenly over the month. */
+.m-bar-pace {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--m-text);
+  opacity: 0.55;
+}
+
 /* ---------- NATIVE 1-TAP SMS REVIEW SCREEN (.m-sms-screen) ---------- */
 
 .m-sms-screen {
