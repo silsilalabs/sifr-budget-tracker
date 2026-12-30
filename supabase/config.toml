@@ -26,3 +26,7 @@ verify_jwt = true
 # Read-only API: authenticated by a person's own API key instead of a Supabase JWT.
 [functions.api]
 verify_jwt = false
+
+# Called every hour by pg_cron; checks the x-alerts-secret header against Vault instead.
+[functions.scheduled-alerts]
+verify_jwt = false
