@@ -17,7 +17,7 @@ accounts without off-budget ones, without the part of an expense you shared into
 household, and your own budgets (household budgets aren't included yet). Amounts are in
 your reporting currency; other currencies use the same exchange rates as the app.
 
-Each alert is sent once (logged in `qadr_notification_log` per person, channel and key),
+Each alert is sent once (logged in `qadr_notification_log` per person, channel and key; browsers get a second `webpush` row that is released when no browser got it, so the next hour retries),
 and only between 8 AM and 10 PM in the time zone chosen in Settings. Something that
 becomes due at night arrives at 8 AM.
 

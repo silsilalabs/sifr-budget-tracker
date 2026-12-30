@@ -12,7 +12,8 @@
 // since it imports code from src/: `supabase functions deploy scheduled-alerts`.
 //
 // Each alert is claimed in qadr_notification_log (unique per person and key) before it
-// is sent, so an hour that runs twice, or overlaps the next, never sends a copy.
+// is sent, so an hour that runs twice, or overlaps the next, never sends a copy. Web
+// Push has a second claim (channel webpush), so a browser can be retried on its own.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16";
@@ -126,7 +127,11 @@ Deno.serve(async (req: Request) => {
   const now = new Date();
   const counts = { people: 0, emailed: 0, pushed: 0, skipped: 0, failed: 0 };
 
-  for (const person of ((people ?? []) as Person[]).slice(0, MAX_PEOPLE)) {
+  // Past MAX_PEOPLE, each hour starts further along the list, so everyone gets a turn.
+  const everyone = (people ?? []) as Person[];
+  const start = everyone.length > MAX_PEOPLE ? (now.getUTCHours() * MAX_PEOPLE) % everyone.length : 0;
+  const batch = [...everyone.slice(start), ...everyone.slice(0, start)].slice(0, MAX_PEOPLE);
+  for (const person of batch) {
     try {
       if (!wantsAnyAlert(person)) continue;
       const clock = localClock(person.timezone, now);
@@ -179,8 +184,19 @@ Deno.serve(async (req: Request) => {
             continue;
           }
 
-          // Push: the log row stays either way, since the Android app reads it.
+          // Push: the log row stays either way, since the Android app reads it. Browsers
+          // get their own claim, released when no browser got it, so the next hour retries.
           if (!webPushReady) continue;
+          const browserKey = `webpush:${alert.key}`;
+          const { error: browserErr } = await admin.from("qadr_notification_log").insert({
+            user_id: person.user_id,
+            dedup_key: browserKey,
+            channel: "webpush",
+            event_type: alert.kind,
+            period_key: alert.period,
+            subject: alert.title.slice(0, 200),
+          });
+          if (browserErr) continue;
           if (subs === null) {
             const { data: rows } = await admin
               .from("qadr_push_subscriptions")
@@ -195,6 +211,8 @@ Deno.serve(async (req: Request) => {
             url: "/",
             tag: `qadr-${alert.key}`.slice(0, 64),
           });
+          let delivered = 0;
+          let retry = false;
           for (const sub of [...subs]) {
             try {
               await webpush.sendNotification(
@@ -203,6 +221,7 @@ Deno.serve(async (req: Request) => {
                 { TTL: 12 * 3600 },
               );
               counts.pushed++;
+              delivered++;
             } catch (err) {
               const status = (err as { statusCode?: number }).statusCode ?? 0;
               if (status === 404 || status === 410) {
@@ -210,8 +229,14 @@ Deno.serve(async (req: Request) => {
                 subs = subs.filter((s) => s.id !== sub.id);
               } else {
                 console.error("scheduled-alerts: push failed", status);
+                retry = true;
               }
             }
+          }
+          if (retry && delivered === 0) {
+            await admin.from("qadr_notification_log").delete()
+              .eq("user_id", person.user_id).eq("dedup_key", browserKey);
+            counts.failed++;
           }
         }
       }
