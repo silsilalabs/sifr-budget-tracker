@@ -10,7 +10,7 @@ import {
 } from "../householdWorkspaces";
 import { isHouseholdScope, type LedgerScope, type ScopeHousehold } from "../scope";
 import { useSheetFocus } from "./useSheetFocus";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Delete, SlidersHorizontal, WifiOff, X } from "lucide-react";
 import {
   convertMinor,
@@ -44,6 +44,8 @@ import {
 import { evaluateCalculatorExpression } from "./isMobileApkMode";
 import { PaydayHint } from "../UntilPayday";
 import { CATEGORY_EMPTY_LABELS, sortForPicker, sortPickerGroups } from "../categoryOptions";
+import { buildHistoryLookup, findInHistory } from "../ledger/history";
+import { matchCategoryByName, parseQuickEntry } from "../quickEntry";
 
 const NUMPAD_KEYS = [
   "7",
@@ -198,6 +200,102 @@ export function MobileQuickAddSheet({
     Boolean(editingTx) && Boolean(selectedOwnedCategory || previousOwnedCategory);
   const ownedCategoryUnavailable =
     Boolean(selectedOwnedCategory) && !onSaveAttributedExpense;
+
+  // New entries: the category this payee went to before (or one named in the text) fills in until a chip is tapped.
+  const categoryHistory = useMemo(
+    () =>
+      editingTx
+        ? null
+        : buildHistoryLookup(
+            ledger.transactions,
+            new Set([
+              ...ledger.categories.map((c) => c.id),
+              ...Object.values(ownedByHome).flatMap((d) => d.categories.map((c) => c.id)),
+            ]),
+          ),
+    [editingTx, ledger.transactions, ledger.categories, ownedByHome],
+  );
+  const categoryPicked = useRef(Boolean(editingTx || initialDraft?.categoryId));
+  const offeredCategories = categoryGroups.length
+    ? categoryGroups.flatMap((g) => g.categories)
+    : ledger.categories;
+  const offeredKey = offeredCategories.map((c) => c.id).join(",");
+  useEffect(() => {
+    if (categoryPicked.current || !categoryHistory) return;
+    const offered = offeredKey.split(",");
+    const past =
+      type === "expense" && payee.trim() ? findInHistory(categoryHistory, payee) : null;
+    const named =
+      type !== "transfer" && payee.trim()
+        ? matchCategoryByName(payee, offeredCategories)
+        : undefined;
+    setCategoryId(
+      past && offered.includes(past.category_id)
+        ? past.category_id
+        : named && offered.includes(named.id)
+          ? named.id
+          : "",
+    );
+    // offeredCategories follows offeredKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payee, type, categoryHistory, offeredKey]);
+
+  // "coffee 15", "lunch 42 yesterday", "+500 salary": one line fills the amount, payee and the rest. A field
+  // the line filled goes back to how it was when the line stops saying it.
+  const [quickText, setQuickText] = useState("");
+  const [quickTags, setQuickTags] = useState<string[]>([]);
+  const quickBefore = useRef<{ type?: Kind; date?: string; currency?: string; accountId?: string }>({});
+  function applyQuickText(text: string) {
+    setQuickText(text);
+    setError("");
+    const parsed = parseQuickEntry(text, { today: today(), accounts: usableAccounts });
+    const before = quickBefore.current;
+    setExpr(parsed.amount ?? "0");
+    setPayee(parsed.payee);
+    setQuickTags(parsed.tags);
+    if (parsed.type) {
+      if (before.type === undefined) before.type = type;
+      setType(parsed.type);
+    } else if (before.type !== undefined) {
+      setType(before.type);
+      before.type = undefined;
+    }
+    if (parsed.date) {
+      if (before.date === undefined) before.date = date;
+      setDate(parsed.date);
+    } else if (before.date !== undefined) {
+      setDate(before.date);
+      before.date = undefined;
+    }
+    let nextAccountId = accountId;
+    if (parsed.accountId) {
+      if (before.accountId === undefined) before.accountId = accountId;
+      nextAccountId = parsed.accountId;
+    } else if (before.accountId !== undefined) {
+      nextAccountId = before.accountId;
+      before.accountId = undefined;
+    }
+    if (nextAccountId !== accountId) {
+      setAccountId(nextAccountId);
+      if (toAccountId === nextAccountId) {
+        setToAccountId(usableAccounts.find((a) => a.id !== nextAccountId)?.id ?? "");
+      }
+    }
+    const nextAccCurr = accountCurrency(ledger.accounts.find((a) => a.id === nextAccountId));
+    if (parsed.currency) {
+      if (before.currency === undefined) before.currency = txCurrency === accCurr ? "" : txCurrency;
+      setTxCurrency(parsed.currency);
+    } else if (before.currency !== undefined) {
+      setTxCurrency(before.currency || nextAccCurr);
+      before.currency = undefined;
+    } else if (txCurrency === accCurr && nextAccCurr !== accCurr) {
+      setTxCurrency(nextAccCurr);
+    }
+  }
+  const quickCategoryName =
+    quickText.trim() && type !== "transfer" && categoryId
+      ? offeredCategories.find((c) => c.id === categoryId)?.name
+      : undefined;
 
   const activeCurrency = type === "transfer" ? accCurr : txCurrency;
   const decimals = getCurrencyDecimals(activeCurrency);
@@ -394,7 +492,11 @@ export function MobileQuickAddSheet({
         date,
         payee: payee.trim().slice(0, 120),
         notes: editingTx?.notes ?? "",
-        ...(editingTx?.tags ? { tags: editingTx.tags } : {}),
+        ...(editingTx?.tags
+          ? { tags: editingTx.tags }
+          : quickTags.length
+            ? { tags: quickTags }
+            : {}),
       };
       if (
         !editingTx &&
@@ -413,7 +515,7 @@ export function MobileQuickAddSheet({
           date,
           payee: payee.trim().slice(0, 120),
           notes: "",
-          tags: [],
+          tags: quickTags,
           categoryId: selectedOwnedCategory.id,
           householdId: selectedOwnedCategory.household_id,
           // Like web quick add: the whole expense is shared. Partial shares are in the full form.
@@ -455,7 +557,10 @@ export function MobileQuickAddSheet({
               }
             : undefined
         }
-        onPress={() => setCategoryId(cat.id)}
+        onPress={() => {
+          categoryPicked.current = true;
+          setCategoryId(cat.id);
+        }}
       >
         {cat.emoji ? (
           <span>{cat.emoji}</span>
@@ -587,6 +692,30 @@ export function MobileQuickAddSheet({
           <WifiOff size={14} />
           <span>{uiText("Offline — reconnect to save")}</span>
         </div>
+      )}
+
+      {!editingTx && (
+        <TextField
+          label={uiText("Type it")}
+          type="text"
+          autoComplete="off"
+          enterKeyHint="done"
+          placeholder={uiText("coffee 15")}
+          value={quickText}
+          disabled={busy}
+          onChange={(e) => applyQuickText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void handleSave();
+            }
+          }}
+          hint={
+            quickCategoryName
+              ? `${uiText("Category")}: ${quickCategoryName}`
+              : uiText("Payee and amount, like “lunch 42 yesterday”.")
+          }
+        />
       )}
 
       {/* Big Amount Display + Payee + Date */}
@@ -734,7 +863,10 @@ export function MobileQuickAddSheet({
                     : undefined
                 }
                 selected={!categoryId}
-                onPress={() => setCategoryId("")}
+                onPress={() => {
+                  categoryPicked.current = true;
+                  setCategoryId("");
+                }}
               >
                 {uiText(CATEGORY_EMPTY_LABELS.none)}
               </Chip>

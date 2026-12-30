@@ -366,14 +366,14 @@ test.describe("Activity page", () => {
       .getByRole("button", { name: "Add transaction", exact: true })
       .click();
     const quickAdd = page.getByRole("dialog", { name: "Add transaction" });
-    await expect(quickAdd.locator('input[name="amount"]')).toBeFocused();
+    await expect(quickAdd.locator('input[name="quick_entry"]')).toBeFocused();
     await expect(page.locator(".record-editor-modal")).toHaveCount(0);
     await quickAdd.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(quickAdd).toHaveCount(0);
 
     await page.getByRole("heading", { name: "Activity", exact: true, level: 1 }).click();
     await page.keyboard.press("n");
-    await expect(quickAdd.locator('input[name="amount"]')).toBeFocused();
+    await expect(quickAdd.locator('input[name="quick_entry"]')).toBeFocused();
     await expect(page.locator(".record-editor-modal")).toHaveCount(0);
   });
 
@@ -612,7 +612,7 @@ test.describe("Activity page", () => {
 
     await page.keyboard.press("n");
     await expect(quickAdd).toBeVisible();
-    await expect(quickAdd.locator('input[name="amount"]')).toBeFocused();
+    await expect(quickAdd.locator('input[name="quick_entry"]')).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(quickAdd).toHaveCount(0);
 

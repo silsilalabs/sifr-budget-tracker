@@ -2200,4 +2200,9 @@ export const ARABIC_UI: Record<string, string> = {
   "Saved for {name}": "مدّخر لـ {name}",
   "To set aside for {name}": "يُخصَّص لـ {name}",
   "Already recorded for later dates": "مسجّل مسبقًا لتواريخ لاحقة",
+  "Type it": "اكتبها",
+  "coffee 15": "قهوة ١٥",
+  "Payee and amount, like “lunch 42 yesterday” or “+500 salary”. Press Enter to save.": "المستفيد والمبلغ، مثل «غداء ٤٢ أمس» أو «+٥٠٠ راتب». اضغط Enter للحفظ.",
+  "Payee and amount, like “lunch 42 yesterday”.": "المستفيد والمبلغ، مثل «غداء ٤٢ أمس».",
+  "Picked from the category name you typed": "اختيرت من اسم الفئة الذي كتبته",
 };
