@@ -50,6 +50,19 @@
             android:name=".sms.NotificationActionReceiver"
             android:exported="false" />
 
+        <!-- Home screen widget with the "Until payday" daily amount. -->
+        <receiver
+            android:name=".widget.PaydayWidgetProvider"
+            android:exported="false"
+            android:label="@string/payday_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/payday_widget_info" />
+        </receiver>
+
         <!--
             Opt-in bank notification capture (both flavors). Android only binds it after the user
             turns on notification access for the app in system settings. It reads notifications

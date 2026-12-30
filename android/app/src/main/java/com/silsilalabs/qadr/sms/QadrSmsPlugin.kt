@@ -31,6 +31,8 @@ import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import com.silsilalabs.qadr.BuildConfig
 import com.silsilalabs.qadr.R
+import com.silsilalabs.qadr.widget.PaydaySnapshot
+import com.silsilalabs.qadr.widget.PaydayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -313,6 +315,40 @@ class QadrSmsPlugin : Plugin() {
         db.clearActiveOwnerKey()
         schedulePeriodicCatchUpIfNeeded(context, "")
         HouseholdActivityWorker.cancel(context)
+        PaydayWidget.clear(context)
+        call.resolve(JSObject().put("ok", true))
+    }
+
+    /** Hands the "Until payday" figure to the home screen widget (src/UntilPayday.tsx). */
+    @PluginMethod
+    fun setPaydayWidget(call: PluginCall) {
+        val computedOn = call.getString("computedOn")
+        val payday = call.getString("payday")
+        val currency = call.getString("currency")
+        if (computedOn.isNullOrBlank() || payday.isNullOrBlank() || currency.isNullOrBlank()) {
+            call.reject("computedOn, payday and currency are required")
+            return
+        }
+        PaydayWidget.save(
+            context,
+            PaydaySnapshot(
+                computedOn = computedOn,
+                payday = payday,
+                free = call.getDouble("free")?.toLong() ?: 0L,
+                daily = call.getDouble("daily")?.toLong() ?: 0L,
+                currency = currency,
+                decimals = call.getInt("decimals") ?: 2,
+                hidden = call.getBoolean("hidden") ?: false,
+                locale = call.getString("locale") ?: "en",
+                figureText = call.getString("figureText") ?: "",
+            ),
+        )
+        call.resolve(JSObject().put("ok", true))
+    }
+
+    @PluginMethod
+    fun clearPaydayWidget(call: PluginCall) {
+        PaydayWidget.clear(context)
         call.resolve(JSObject().put("ok", true))
     }
 

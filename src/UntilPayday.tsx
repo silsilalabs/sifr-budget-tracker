@@ -21,6 +21,7 @@ import {
   type UntilPaydaySummary,
 } from "./untilPayday";
 import type { QuickAddDraft } from "./quickAddLogic";
+import { platformBridge } from "./mobile/platformBridge";
 import type { WorkspacePending } from "./WorkspacePlaceholder";
 import type { WorkspaceSection } from "./workspaceData";
 
@@ -141,6 +142,8 @@ export function UntilPaydayCard({
   const summary = useUntilPayday(ledger, ready, fxRevision);
   const [open, setOpen] = useState(false);
   const fmt = (v: number) => (hidden ? "••••••" : money(v, summary?.currency));
+  const locale = currentLocale;
+  usePaydayWidget(summary, hidden, locale === "ar" ? "ar" : "en");
 
   let body: ReactNode;
   if (!summary) {
@@ -197,6 +200,25 @@ export function UntilPaydayCard({
       )}
     </div>
   );
+}
+
+/** Keeps the Android home screen widget in step with the card. */
+function usePaydayWidget(summary: UntilPaydaySummary | null, hidden: boolean, locale: "en" | "ar") {
+  useEffect(() => {
+    if (!summary || !platformBridge.isNativePlatform()) return;
+    const short = summary.free <= 0;
+    void platformBridge.setPaydayWidget({
+      computedOn: summary.today,
+      payday: summary.payday,
+      free: summary.free,
+      daily: summary.daily,
+      currency: summary.currency,
+      decimals: getCurrencyDecimals(summary.currency),
+      hidden,
+      locale,
+      figureText: hidden ? "" : money(short ? -summary.free : summary.daily, summary.currency),
+    });
+  }, [summary, hidden, locale]);
 }
 
 function verdictTitle(check: PurchaseCheck): string {
