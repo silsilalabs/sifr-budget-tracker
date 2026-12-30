@@ -346,6 +346,13 @@ class QadrSmsPlugin : Plugin() {
         call.resolve(JSObject().put("ok", true))
     }
 
+    /** Hide amounts changed: applies to the saved figure even when the Home card isn't shown. */
+    @PluginMethod
+    fun setPaydayWidgetHidden(call: PluginCall) {
+        PaydayWidget.setHidden(context, call.getBoolean("hidden") ?: false)
+        call.resolve(JSObject().put("ok", true))
+    }
+
     @PluginMethod
     fun clearPaydayWidget(call: PluginCall) {
         PaydayWidget.clear(context)

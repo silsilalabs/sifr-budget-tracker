@@ -79,13 +79,14 @@ data class PaydayWidgetLines(
 object PaydayWidgetText {
     private const val HIDDEN = "••••••"
 
-    fun lines(snapshot: PaydaySnapshot?, today: LocalDate): PaydayWidgetLines {
+    /** [app] is the brand name from R.string.brand_name (written by `npm run brand`). */
+    fun lines(snapshot: PaydaySnapshot?, today: LocalDate, app: String): PaydayWidgetLines {
         val ar = snapshot?.locale == "ar"
         val title = if (ar) "حتى الراتب" else "Until payday"
         if (snapshot == null) {
             return PaydayWidgetLines(
                 title, null, "",
-                if (ar) "افتح Sifr لعرض مبلغك اليومي" else "Open Sifr to see your daily amount",
+                if (ar) "افتح $app لعرض مبلغك اليومي" else "Open $app to see your daily amount",
                 false,
             )
         }
@@ -95,7 +96,7 @@ object PaydayWidgetText {
             // Payday has come: the old figure no longer means anything.
             return PaydayWidgetLines(
                 title, null, "",
-                if (ar) "افتح Sifr لتحديث المبلغ" else "Open Sifr to update",
+                if (ar) "افتح $app لتحديث المبلغ" else "Open $app to update",
                 false,
             )
         }

@@ -154,6 +154,7 @@ interface QadrSmsPluginInterface {
   clearAuthSession(): Promise<{ ok: boolean }>;
   setPaydayWidget(options: PaydayWidgetSnapshot): Promise<{ ok: boolean }>;
   clearPaydayWidget(): Promise<{ ok: boolean }>;
+  setPaydayWidgetHidden(options: { hidden: boolean }): Promise<{ ok: boolean }>;
   authStorageGetItem(options: {
     key: string;
   }): Promise<{ value: string | null }>;
@@ -599,6 +600,16 @@ export const platformBridge = {
     if (!isNativePlatform() || getPlatform() !== "android") return;
     try {
       await QadrSmsNative.setPaydayWidget(snapshot);
+    } catch {
+      /* an older native build without the widget */
+    }
+  },
+
+  /** Applies Hide amounts to the widget's saved figure. Does nothing on web. */
+  async setPaydayWidgetHidden(hidden: boolean): Promise<void> {
+    if (!isNativePlatform() || getPlatform() !== "android") return;
+    try {
+      await QadrSmsNative.setPaydayWidgetHidden({ hidden });
     } catch {
       /* an older native build without the widget */
     }

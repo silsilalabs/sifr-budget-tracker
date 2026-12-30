@@ -53,6 +53,11 @@ object PaydayWidget {
         refresh(context)
     }
 
+    fun setHidden(context: Context, hidden: Boolean) {
+        val snapshot = load(context) ?: return
+        if (snapshot.hidden != hidden) save(context, snapshot.copy(hidden = hidden))
+    }
+
     /** Signing out removes the figure, so the home screen shows nothing of the old account. */
     fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
@@ -69,7 +74,7 @@ object PaydayWidget {
     }
 
     fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val lines = PaydayWidgetText.lines(load(context), today())
+        val lines = PaydayWidgetText.lines(load(context), today(), context.getString(R.string.brand_name))
         val open = PendingIntent.getActivity(
             context,
             0,
