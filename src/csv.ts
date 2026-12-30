@@ -27,6 +27,8 @@ export interface CsvOptions {
   debit: number;
   credit: number;
   currency?: number;
+  /** Running balance column, used only to check the statement's closing balance. */
+  balance?: number;
   split: boolean;
   flip: boolean;
   decimal: "." | ",";
@@ -349,7 +351,8 @@ type MappedColumn =
   | "amount"
   | "debit"
   | "credit"
-  | "currency";
+  | "currency"
+  | "balance";
 
 /** Header names each field answers to, most specific first (already normalised). */
 const COLUMN_NAMES: Record<MappedColumn, string[]> = {
@@ -416,6 +419,16 @@ const COLUMN_NAMES: Record<MappedColumn, string[]> = {
     "دائن",
   ],
   currency: ["currency", "ccy", "currency code", "العملة"],
+  balance: [
+    "balance",
+    "running balance",
+    "closing balance",
+    "ledger balance",
+    "book balance",
+    "available balance",
+    "balance aed",
+    "الرصيد",
+  ],
 };
 
 const normaliseHeader = (h: string) =>
