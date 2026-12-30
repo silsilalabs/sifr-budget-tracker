@@ -64,9 +64,18 @@ export function scrubMessage(raw: string): string {
   });
   text = text.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<id>");
   text = text.replace(/"(?:[^"\\]|\\.)*"|“[^”]*”|`[^`]*`/g, '"<text>"');
-  text = text.replace(/'([^'\\]*)'/g, (whole, inner: string) =>
-    /^[A-Za-z_$][\w$.-]{0,39}$/.test(inner) ? whole : "'<text>'",
-  );
+  // Single-quoted names stay only where the browser puts a name from the code
+  // there ("reading 'amount'", "'foo' is not defined"); any other quoted value
+  // could be data, such as a payee.
+  text = text.replace(/'([^'\\]*)'/g, (whole, inner: string, at: number, all: string) => {
+    if (!/^[A-Za-z_$][\w$.]{0,39}$/.test(inner)) return "'<text>'";
+    const before = all.slice(Math.max(0, at - 24), at);
+    const after = all.slice(at + whole.length, at + whole.length + 24);
+    const codeName =
+      /\b(?:reading|setting|property|properties|method|function|token|export|named|variable|identifier|module|of type)\s*$/i.test(before) ||
+      /^\s*(?:is not (?:defined|a function|a constructor|iterable|valid)|has already been declared|of (?:undefined|null))/i.test(after);
+    return codeName ? whole : "'<text>'";
+  });
   // Long tokens are usually data (keys, base64, joined text), not words.
   text = text.replace(/[^\s#<>"'(),:;[\]{}]{41,}/g, "<long>");
   text = text.replace(/[+-]?\d[\d,._:/ -]*\d|\d/g, "#");
@@ -81,7 +90,8 @@ export function cleanErrorName(raw: string): string {
 
 /** Drops a build hash from a file name: index-Bx3k_9aQ.js becomes index.js. */
 function withoutHash(file: string): string {
-  return file.replace(/-[A-Za-z0-9_]{6,12}(?=\.(?:js|mjs|css)$)/, "");
+  // Vite's hashes are 8 URL-safe characters, which can include - and _.
+  return file.replace(/-[A-Za-z0-9_-]{8}(?=\.(?:js|mjs|css)$)/, "");
 }
 
 /**

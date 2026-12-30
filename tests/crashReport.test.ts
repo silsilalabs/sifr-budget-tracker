@@ -21,6 +21,10 @@ test("messages lose anything that could be personal", () => {
     ["Fetch https://x.supabase.co/rest/v1/qadr_transactions?id=eq.5 failed", "Fetch <url> failed"],
     ["Bad payee 'Boon Specialty Coffee'", "Bad payee '<text>'"],
     ["Card XX4512 declined", "Card XX# declined"],
+    ["Bad payee 'Carrefour'", "Bad payee '<text>'"],
+    ["'talabat' is not defined", "'talabat' is not defined"],
+    ["Cannot read properties of null (reading 'balance_minor')", "Cannot read properties of null (reading 'balance_minor')"],
+    ["Unexpected token 'A'", "Unexpected token 'A'"],
     [`token ${"a1B2".repeat(15)} rejected`, "token <long> rejected"],
   ];
   for (const [raw, want] of cases) assert.equal(scrubMessage(raw), want, raw);
@@ -34,10 +38,11 @@ test("stacks keep only code locations, without hosts, queries or build hashes", 
     "    at async load (https://sifr.example.com/assets/ReportsPage-D1x2y3z4.js?v=2:1:99)",
     "    at https://sifr.example.com/assets/vendor-react-abcdef12.js:5:6",
     "    at chrome-extension://abcdef/content.js:1:1",
+    "    at x (https://sifr.example.com/assets/index-Cb-dE_1x.js:2:3)",
   ].join("\n");
   assert.equal(
     compactStack(chrome),
-    "totalFor @ main.js:12:345\nload @ ReportsPage.js:1:99\nvendor-react.js:5:6\n<extension>",
+    "totalFor @ main.js:12:345\nload @ ReportsPage.js:1:99\nvendor-react.js:5:6\n<extension>\nx @ index.js:2:3",
   );
   const firefox = "totalFor@https://sifr.example.com/assets/main-Bx3k_9aQ.js:12:345\n@https://x/assets/a.js:1:2";
   assert.equal(compactStack(firefox), "totalFor @ main.js:12:345\na.js:1:2");
