@@ -849,7 +849,18 @@ function App() {
         }
       })
       .finally(() => setChecking(false));
-    return backend.subscribe((s) => {
+    const stopMfa = backend.subscribeMfaRequired?.((e) => {
+      setPendingMfa({
+        method: e.method,
+        mfaId: e.mfaId,
+        otpId: "",
+        factorId: e.factorId,
+        challengeId: e.challengeId,
+        email: e.email ?? "",
+      });
+      setError("");
+    });
+    const stopSession = backend.subscribe((s) => {
       setSession(s);
       if (s) {
         setPendingMfa(null);
@@ -872,6 +883,10 @@ function App() {
         setLockConfig(null);
       }
     });
+    return () => {
+      stopMfa?.();
+      stopSession();
+    };
   }, []);
   useEffect(() => {
     if (!session || demo) {

@@ -10,6 +10,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { authenticatedUserId } from "../fx-rate/validate.ts";
+import { MFA_REQUIRED_CODE, MFA_REQUIRED_MESSAGE, needsAuthenticatorStep } from "../_shared/twoFactor.ts";
 import { handleAction, type LinkRow, type ZewarHolding, type ZewarInvestment, type ZewarShares } from "./logic.ts";
 
 const DEFAULT_ZEWAR_URL = "https://sqowmkghrcdbuieqkktp.supabase.co/functions/v1/sifr";
@@ -41,10 +42,18 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const userId = await authenticatedUserId(req.headers.get("authorization"), (jwt) =>
-    admin.auth.getUser(jwt),
-  );
+  let signedIn: Parameters<typeof needsAuthenticatorStep>[1] = null;
+  let token = "";
+  const userId = await authenticatedUserId(req.headers.get("authorization"), async (jwt) => {
+    token = jwt;
+    const result = await admin.auth.getUser(jwt);
+    signedIn = result.data?.user ?? null;
+    return result;
+  });
   if (!userId) return jsonResponse({ error: "Authentication required." }, 401);
+  if (needsAuthenticatorStep(token, signedIn)) {
+    return jsonResponse({ code: MFA_REQUIRED_CODE, error: MFA_REQUIRED_MESSAGE }, 401);
+  }
 
   const text = await req.text();
   if (text.length > 200_000) return jsonResponse({ error: "That request is too large." }, 413);

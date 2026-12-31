@@ -151,6 +151,8 @@ import {
  */
 
 const RECEIPTS_BUCKET = "receipts";
+/** Error code the database sends when two-factor sign-in is on but the code wasn't entered. */
+export const MFA_REQUIRED_CODE = "sifr_aal2_required";
 const PAGE_SIZE = 500;
 
 const NULLABLE_TEXT_FIELDS = new Set([
@@ -381,6 +383,8 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
   private apiKeysBackend?: ApiKeysBackend;
   private crashReportsBackend?: CrashReportsBackend;
   private listeners = new Set<(session: Session | null) => void>();
+  private mfaListeners = new Set<(challenge: MfaRequiredError) => void>();
+  private reopeningMfa = false;
   private fetcher: typeof fetch;
   private redirectTo?: string;
   private openOAuthUrl?: (url: string) => Promise<void>;
@@ -487,6 +491,36 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     };
   }
 
+  /**
+   * Called with a fresh authenticator challenge when the server refused a token that
+   * hasn't passed the authenticator step (another device turned two-factor sign-in on).
+   */
+  subscribeMfaRequired(listener: (challenge: MfaRequiredError) => void) {
+    this.mfaListeners.add(listener);
+    return () => {
+      this.mfaListeners.delete(listener);
+    };
+  }
+
+  /** The server answered "sifr_aal2_required": ask for the code instead of a full sign-in. */
+  private reopenMfaChallenge() {
+    if (this.reopeningMfa) return;
+    this.reopeningMfa = true;
+    this.publish(null);
+    // A refresh brings the person's current authenticators; the saved copy may predate them.
+    void this.client.auth
+      .refreshSession()
+      .then(({ data }) => (data.session ? this.resolveSession(data.session) : null))
+      .catch((e: unknown) => {
+        if (e instanceof MfaRequiredError) {
+          for (const listener of this.mfaListeners) listener(e);
+        }
+      })
+      .finally(() => {
+        this.reopeningMfa = false;
+      });
+  }
+
   signOut() {
     this.pendingMfa = false;
     this.publish(null);
@@ -532,6 +566,10 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
         `${BRAND.name} backend is not configured yet. Apply the Supabase migrations before using live accounts.`,
         404,
       );
+    }
+    if (code === 401 && err?.code === MFA_REQUIRED_CODE) {
+      if (this.session) this.reopenMfaChallenge();
+      return new BackendError(message, code);
     }
     if (code === 401 && this.session) {
       this.publish(null);
@@ -1261,7 +1299,11 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
         );
       }
       if (response.status === 401 && session.token === this.session?.token) {
-        this.publish(null);
+        if (data && typeof data === "object" && (data as { code?: unknown }).code === MFA_REQUIRED_CODE) {
+          this.reopenMfaChallenge();
+        } else {
+          this.publish(null);
+        }
       }
       const msg =
         (data && typeof data === "object" && "message" in data

@@ -1465,3 +1465,38 @@ test("SupabaseBackend API keys: list, make once, turn off, and a server without 
   installed = false;
   await assert.rejects(() => f.backend.apiKeys.list(), MissingCollectionError);
 });
+
+test("a password-only token refused by the database reopens the authenticator prompt", async () => {
+  const factor = { id: "factor-totp-1", factor_type: "totp", status: "verified" };
+  // Signed in before two-factor sign-in was turned on somewhere else.
+  let factorsNow: Array<typeof factor> = [];
+  const f = createFixture((url) => {
+    if (url.pathname === "/auth/v1/token") return json(makeAuthPayload({ factors: factorsNow }));
+    if (url.pathname === "/auth/v1/user") return json(makeAuthPayload({ factors: factorsNow }).user);
+    if (url.pathname === "/auth/v1/factors/factor-totp-1/challenge") {
+      return json({ id: "challenge-9", type: "totp", expires_at: Math.floor(Date.now() / 1000) + 300 });
+    }
+    if (url.pathname === "/rest/v1/qadr_csv_presets") {
+      return json(
+        { code: "sifr_aal2_required", message: "Enter the code from your authenticator app to continue." },
+        401,
+      );
+    }
+    throw new Error(`Unhandled ${url.pathname}`);
+  });
+  await f.backend.signIn("user@example.test", "secret123");
+  factorsNow = [factor];
+  const sessions: Array<unknown> = [];
+  f.backend.subscribe((s) => sessions.push(s));
+  const challenge = new Promise<MfaRequiredError>((resolve) => f.backend.subscribeMfaRequired(resolve));
+
+  await assert.rejects(f.backend.listCsvPresets(), (e: unknown) => e instanceof BackendError && e.status === 401);
+  const e = await challenge;
+  assert.equal(e.challengeId, "challenge-9");
+  assert.equal(e.factorId, "factor-totp-1");
+  assert.deepEqual(sessions, [null], "signed out of the app until the code is entered");
+  assert.ok(
+    f.calls.some((c) => c.path === "/auth/v1/token" && c.search.includes("refresh_token")),
+    "refreshed to learn about the new authenticator",
+  );
+});

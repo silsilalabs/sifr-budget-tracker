@@ -24,3 +24,13 @@ Until both are done, the Security page says recovery codes aren't set up on the 
 ## Rollback
 
 The SQL file's header has the rollback statements. Undeploy with `supabase functions delete mfa-recovery`.
+
+## The database enforces two-factor sign-in
+
+`supabase/migrations/20270101000600_require_two_factor.sql` makes the database itself refuse a token that skipped the authenticator step, for anyone with a verified authenticator. Without it, a password alone was enough to read data straight from the Supabase API, even though the app asked for the code.
+
+- `public.qadr_mfa_ok()` is the rule: true for people without two-factor sign-in, for tokens that passed the code (`aal2`), and for the service role, pg_cron and the SQL editor.
+- A PostgREST pre-request check (`public.qadr_check_request`, set on the `authenticator` role) answers every Data API call that breaks the rule with HTTP 401 and code `sifr_aal2_required`. This covers the security definer functions too, which skip row level security.
+- A restrictive policy `qadr_require_mfa` on every public table and on `storage.objects` covers Realtime and Storage, and still holds if the pre-request setting is ever lost. **A new table needs the same policy**; `supabase/tests/require_two_factor.test.sql` fails until it has one.
+- `zewar-link`, `notify-test` and `push-test` check the same rule (`supabase/functions/_shared/twoFactor.ts`). `mfa-recovery` takes a password-only token on purpose. `fx-rate` returns public exchange rates and isn't checked.
+- The app treats the 401 as "enter your code": it signs out of the open workspace and shows the authenticator prompt. Older installed Android apps see it as an expired sign-in and ask for the password, then the code.
