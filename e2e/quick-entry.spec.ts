@@ -9,10 +9,13 @@ async function shot(page: Page, testInfo: import("@playwright/test").TestInfo, n
   await testInfo.attach(name, { path, contentType: "image/png" });
 }
 
+/* The app's "today" is the UAE date (src/domain.ts uaeToday), so the test must use it too. CI runs in UTC,
+   where between 20:00 and midnight the UTC date is a day behind Dubai's. */
 function isoDaysAgo(n: number) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const todayUae = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(new Date());
+  const d = new Date(`${todayUae}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
 }
 
 async function openQuickAdd(page: Page) {
