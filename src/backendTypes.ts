@@ -364,6 +364,8 @@ export interface QadrBackend {
   supportsLoanExpenseHistory?(): Promise<boolean>;
   supportsAccountLoanClassification?(): Promise<boolean>;
   subscribe(listener: (session: Session | null) => void): () => void;
+  /** Fired when the server wants the authenticator code again (see 20270101000600). */
+  subscribeMfaRequired?(listener: (challenge: MfaRequiredError) => void): () => void;
   signOut(): void;
   getSession(): Promise<Session | null>;
   googleEnabled(): Promise<boolean>;

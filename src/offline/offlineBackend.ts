@@ -127,6 +127,7 @@ const CACHED_READS = new Set<string>([
 /** Calls that neither read data nor change it. */
 const PASS_THROUGH = new Set<string>([
   "subscribe",
+  "subscribeMfaRequired",
   "googleEnabled",
   "signInWithGoogle",
   "signIn",

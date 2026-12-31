@@ -12,6 +12,7 @@
 // VAPID_PUBLIC_KEY must match the app's VITE_VAPID_PUBLIC_KEY build variable.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { MFA_REQUIRED_CODE, MFA_REQUIRED_MESSAGE, needsAuthenticatorStep } from "../_shared/twoFactor.ts";
 import webpush from "npm:web-push@3.6.7";
 import { isAllowedPushEndpoint } from "./validate.ts";
 import { BRAND_NAME } from "../_shared/brand.ts";
@@ -51,6 +52,9 @@ Deno.serve(async (req: Request) => {
   const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
   const user = userData?.user;
   if (userErr || !user) return json({ message: "Authentication required." }, 401);
+  if (needsAuthenticatorStep(jwt, user)) {
+    return json({ code: MFA_REQUIRED_CODE, message: MFA_REQUIRED_MESSAGE }, 401);
+  }
 
   const oneHourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
   const oneMinAgoMs = Date.now() - 60 * 1000;

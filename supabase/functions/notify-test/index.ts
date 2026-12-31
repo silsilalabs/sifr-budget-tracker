@@ -12,6 +12,7 @@
 // or another port your provider offers.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { MFA_REQUIRED_CODE, MFA_REQUIRED_MESSAGE, needsAuthenticatorStep } from "../_shared/twoFactor.ts";
 import nodemailer from "npm:nodemailer@6.9.16";
 import { BRAND_COLORS, BRAND_NAME } from "../_shared/brand.ts";
 
@@ -75,6 +76,9 @@ Deno.serve(async (req: Request) => {
   const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
   const user = userData?.user;
   if (userErr || !user) return json({ message: "Authentication required." }, 401);
+  if (needsAuthenticatorStep(jwt, user)) {
+    return json({ code: MFA_REQUIRED_CODE, message: MFA_REQUIRED_MESSAGE }, 401);
+  }
   if (!user.email) return json({ message: "No email address found for your account." }, 400);
 
   const oneHourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
